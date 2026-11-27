@@ -7,6 +7,8 @@
 
 #### 0. Workspace set up ####
 
+library(ggplot2)
+
 # Checking the working directory
 getwd()
 
@@ -70,7 +72,6 @@ for (i in initial_pop_sizes) { # looping through each adult pop size
   }
 }
 
-
 #### 5. Plotting
 
 library(ggplot2)
@@ -79,10 +80,16 @@ p <- ggplot()
 
 # Deterministic lines
 p <- p +
-  geom_line(aes(x = 0:24, y = log(det_results[["X10"]])),
-            colour = "blue", linewidth = 1) +
-  geom_line(aes(x = 0:24, y = log(det_results[["X100"]])),
-            colour = "red", linewidth = 1)
+  geom_line(
+    aes(x = 0:24, y = log(det_results[["10"]]),
+        colour = "10", linetype = "Deterministic"),
+    linewidth = 1
+  ) +
+  geom_line(
+    aes(x = 0:24, y = log(det_results[["100"]]),
+        colour = "100", linetype = "Deterministic"),
+    linewidth = 1
+  )
 
 # Stochastic lines
 for (j in 1:5) {
@@ -91,36 +98,40 @@ for (j in 1:5) {
     geom_line(
       data = data.frame(
         Time = 0:24,
-        Pop10 = log(stoch_results[["10"]][[j]]),
-        Pop100 = log(stoch_results[["100"]][[j]])
+        Pop10 = log(stoch_results[["10"]][[j]])
       ),
-      aes(x = Time, y = Pop10),
-      colour = "blue", linetype = "dashed", alpha = 0.3
+      aes(x = Time, y = Pop10,
+          colour = "10", linetype = "Stochastic"),
+      alpha = 0.3
     ) +
     geom_line(
       data = data.frame(
         Time = 0:24,
         Pop100 = log(stoch_results[["100"]][[j]])
       ),
-      aes(x = 0:24, y = Pop100),
-      colour = "red", linetype = "dashed", alpha = 0.3
+      aes(x = Time, y = Pop100,
+          colour = "100", linetype = "Stochastic"),
+      alpha = 0.3
     )
 }
 
-p + scale_colour_manual(
-  name = "Initial adult population size",
-  values = c("blue", "red"),
-  labels = c("10", "100")) +
+# Legends and formatting
+p +
+  scale_colour_manual(
+    name = "Initial adult population size",
+    values = c("10" = "blue", "100" = "red")
+  ) +
   scale_linetype_manual(
     name = "Model type",
-    values = c("solid","dashed"),
-    labels = c("Deterministic", "Stochastic")) +
+    values = c(
+      "Deterministic" = "solid",
+      "Stochastic" = "dashed"
+    )
+  ) +
   labs(
     x = "Time steps",
     y = "Population size (log scale)",
-    titel = "XXX") +
-  theme_classic() + 
-  theme(legend.position =)
-  
-  
-  theme_classic()
+    title = "Population dynamics"
+  ) +
+  theme_classic() +
+  theme(legend.position = "right")
