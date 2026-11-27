@@ -1,0 +1,126 @@
+
+### !bin/Rscript
+## chloe.soudan26@imperial.ac.uk
+## Scientific computing and simulation for ecology and evolution
+## Part one - panel A
+
+
+#### 0. Workspace set up ####
+
+# Checking the working directory
+getwd()
+
+# Cleaning the workspace
+rm(list=ls())
+
+# Turning of the graphics
+graphics.off()
+
+# Sourcing the demohraphic.r script to be able to use its functions
+source("code/demographic.R")
+
+#### 1. Loading the data ####
+
+## Growth Matrix 
+growth_matrix <- matrix(c(0.1, 0.0, 0.0, 0.0,
+                          0.5, 0.4, 0.0, 0.0,
+                          0.0, 0.4, 0.7, 0.0,
+                          0.0, 0.0, 0.25, 0.4),
+                        nrow = 4, ncol = 4, byrow = T)
+
+## Reproduction matrix
+reproduction_matrix <- matrix(c(0.0, 0.0, 0.0, 2.6,
+                                0.0, 0.0, 0.0, 0.0,
+                                0.0, 0.0, 0.0, 0.0,
+                                0.0, 0.0, 0.0, 0.0),
+                              nrow = 4, ncol = 4, byrow = T)
+
+## Projection matrix
+projection_matrix = reproduction_matrix + growth_matrix
+
+## Cltuch distribution
+clutch_distribution <- c(0.06,0.08,0.13,0.15,0.16,0.18,0.15,0.06,0.03)
+
+
+#### 2. Initial population sizes ####
+initial_pop_sizes <- c(3, 10, 30, 100) #setting the four adult pop sizes we want to investigate
+
+#### 3. Deterministic modelling ####
+
+det_results <- list()
+
+for (i in initial_pop_sizes) { # looping through each adult pop size
+  state <- c(0,0,0,i) 
+  det_results[[as.character(i)]] <- # assigning the results for each simulation
+      deterministic_simulation(state, projection_matrix,24) # running the simulation for 120 time steps
+  }
+
+
+#### 4. Stochastic modelling ####
+stoch_results <- list() 
+
+for (i in initial_pop_sizes) { # looping through each adult pop size
+  state <- c(0,0,0,i)
+  stoch_results[[as.character(i)]]<- list() 
+  
+  for (j in 1:5) {
+  stoch_results[[as.character(i)]][[j]] <- # assigning the results for each simulation
+    stochastic_simulation(state, growth_matrix,reproduction_matrix,
+                             clutch_distribution,24) # running the simulation for 120 time steps
+  }
+}
+
+
+#### 5. Plotting
+
+library(ggplot2)
+
+p <- ggplot()
+
+# Deterministic lines
+p <- p +
+  geom_line(aes(x = 0:24, y = log(det_results[["X10"]])),
+            colour = "blue", linewidth = 1) +
+  geom_line(aes(x = 0:24, y = log(det_results[["X100"]])),
+            colour = "red", linewidth = 1)
+
+# Stochastic lines
+for (j in 1:5) {
+  
+  p <- p +
+    geom_line(
+      data = data.frame(
+        Time = 0:24,
+        Pop10 = log(stoch_results[["10"]][[j]]),
+        Pop100 = log(stoch_results[["100"]][[j]])
+      ),
+      aes(x = Time, y = Pop10),
+      colour = "blue", linetype = "dashed", alpha = 0.3
+    ) +
+    geom_line(
+      data = data.frame(
+        Time = 0:24,
+        Pop100 = log(stoch_results[["100"]][[j]])
+      ),
+      aes(x = 0:24, y = Pop100),
+      colour = "red", linetype = "dashed", alpha = 0.3
+    )
+}
+
+p + scale_colour_manual(
+  name = "Initial adult population size",
+  values = c("blue", "red"),
+  labels = c("10", "100")) +
+  scale_linetype_manual(
+    name = "Model type",
+    values = c("solid","dashed"),
+    labels = c("Deterministic", "Stochastic")) +
+  labs(
+    x = "Time steps",
+    y = "Population size (log scale)",
+    titel = "XXX") +
+  theme_classic() + 
+  theme(legend.position =)
+  
+  
+  theme_classic()
