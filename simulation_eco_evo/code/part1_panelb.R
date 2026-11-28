@@ -1,0 +1,88 @@
+### !bin/Rscript
+## chloe.soudan26@imperial.ac.uk
+## Scientific computing and simulation for ecology and evolution
+## Part one - panel B
+
+#####  SIMULATION ECO EVO: PART 1 - STOCHASTIC SIMULATION HPC (PANEL B)#####
+
+#### 0. Workspace set up ####
+
+Sys.getenv("PBS_ARRAY_INDEX")
+
+
+# Checking the working directory
+getwd()
+
+# Cleaning the workspace
+rm(list=ls())
+
+# Turning of the graphics
+graphics.off()
+
+# Sourcing the demohraphic.r script to be able to use its functions
+source("demographic.R")
+
+#### 1. Loading the data ####
+
+## Growth Matrix 
+growth_matrix <- matrix(c(0.1, 0.0, 0.0, 0.0,
+                          0.5, 0.4, 0.0, 0.0,
+                          0.0, 0.4, 0.7, 0.0,
+                          0.0, 0.0, 0.25, 0.4),
+                        nrow = 4, ncol = 4, byrow = T)
+
+## Reproduction matrix
+reproduction_matrix <- matrix(c(0.0, 0.0, 0.0, 2.6,
+                          0.0, 0.0, 0.0, 0.0,
+                          0.0, 0.0, 0.0, 0.0,
+                          0.0, 0.0, 0.0, 0.0),
+                        nrow = 4, ncol = 4, byrow = T)
+
+## Projection matrix
+projection_matrix = reproduction_matrix + growth_matrix
+
+## Cltuch distribution
+clutch_distribution <- c(0.06,0.08,0.13,0.15,0.16,0.18,0.15,0.06,0.03)
+
+
+## Reading in the job number from the cluster
+iter <- as.numeric(Sys.getenv("PBS_ARRAY_INDEX"))
+
+# Setting random seed according to job number
+set.seed(iter)
+
+#### 2. Initial adult population sizes ####
+initial_pop_sizes <- c(3, 10, 30, 100) #setting the four adult pop sizes we want to investigate
+
+##### 3. Stochastic modelling ####
+
+results <- list() # creating an empty list to store the results in 
+
+for (i in initial_pop_sizes) { # looping through each adult pop size
+  state <- c(0,0,0,i) 
+  results[[as.character(i)]] <- list() # creating a list for each adult pop size
+for (j in 1:40) { # running 40 simulations
+  results[[as.character(i)]] [[j]] <- # assigning the results for each simulation
+    stochastic_simulation(state, growth_matrix,reproduction_matrix,
+                          clutch_distribution,120) # running the simulation for 120 time steps
+  }
+}
+
+
+# Expected outputs: a recruitment probability value stored as 'recruitment_probability'
+
+
+# code used when testing code  (storing resuls in sandbox directiory of project root)
+#filename <- paste0("sandbox/stoch_sim120_hpc_iter", iter, ".RDA")
+
+#### 4. Saving results ####
+
+
+## Saving results in cluster home directory and creating file name using cluster job number
+filename <- file.path(
+  Sys.getenv("HOME"),
+  paste0("stoch_sim120_hpc_iter", iter, ".RDA"))
+
+## Save results
+save(results, file = filename)
+
