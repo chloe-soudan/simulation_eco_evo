@@ -285,3 +285,52 @@ creating the final plot by (combining panel A and B):
 - Recreating both plott using the saved results and previous plotting codes (```part1_panela.R``` and ```part1_panelb.R```)
 - Changing the layouts (text sixe, font, ...) of the plots to harmonise them
 - Combining the plots and changing the final layout
+
+## Diary entry 3: 28/11/2026 - 22:30
+
+### Aims
+- reconsidering calculation of extinction probability for panel b
+- creating the final plot
+
+### Extinction probability calcution for panel b
+
+**Script: part1_plot.R**
+
+**Workflow**  
+Rather than considering the 20 clusters as independent, I will consider the 800 simulations (20 clusters x 40 iterations) as 800 replicates (treat is as a binomial distribtuion across 800 simulations):
+- for each of the 800 simulations, determine whether extinction occured 
+- calculate mean extinction probability 
+- calculate standard error across the 800 simulations (better suited than standard deviation here to show the measure of uncertainty) 
+
+**Expectations**  
+Smaller populations sizes will have higher chances of extinction compared to larger ones
+
+**Results**  
+Smaller populations indeed had higher chances of extinction, compared to larger ones. They also had a higher amount of uncertaininty tied to their mean extinction probability estimation.
+
+Note: issue was that I didn't capture the uncertainity accurately previously as I was grouping the simulations in 20 independent clusters, while actually the clusters were just created for computational puproses. Asked AI to help me understnd how to tackle this data set and how to represent uncertainty.
+
+### Creating the final plot  
+
+**Script**: part1_plot.R
+
+**Workflow**  
+
+Here, I will use ggplot2 and patchwork libraries to:
+- put panel A and B together
+- logt the scale of the population size axis but write the actual population sizes on the ticks
+- format the figure the be the size of an A4 page, with text showing in font size 12 (approximately)
+- name each panel
+- create a figure description
+
+Note: asked AI for help with designing my plot so that it fits an A4 page, the text is in right font size, for sizing my legend, and for saving my plot in the correct format. 
+
+**Expectations**    
+Plots showing that (A) populations with different inital sizes have similar population size trajectories under given conditions and (B)smaller populations sizes will have higher chances of extinction compared to larger ones.
+
+**Results**   
+(A) Populations with different inital sizes have similar population size trajectories under the given conditions. Both trajectories are approximately parallel, with populations starting at larger initial sizes maintaining higher populations sizes throughout the simulated time steps. Initially, populations increase in size rapidly until they reach a peak, which is followed by a decline (density-dependence?). At time step 5 (approximately)t they go back to growing and do so approximately linearly on the logarithmic scale, thus indicating exponential growth.
+(B) Smaller populations have considerably higher crisk of extinction than larger ones. Extinction risk decreases steeply with increasing initial population size. Indeed, while populations with initial sizes of 1 and 10 have high extinction risks, the extinction risk for populations with initial sizes of 30 and 100 is nearly zero.
+
+### Next steps:
+writing up the results, cleaning scripts, and making small tweaks to the plot to improve it.
