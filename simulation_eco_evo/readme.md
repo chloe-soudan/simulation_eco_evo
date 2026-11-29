@@ -334,3 +334,159 @@ Plots showing that (A) populations with different inital sizes have similar popu
 
 ### Next steps:
 writing up the results, cleaning scripts, and making small tweaks to the plot to improve it.
+
+## Diary entry 4: 29/11/2026 - 23:00
+
+Getting started on Part 2: neutral model of an ecological community 
+
+**Script**: part2.R
+
+### Aims and requirements
+
+The main objectives are to:
+
+- Write a reproducible neutral model simulation (in R), using lecture materials and clues, to characterise an ecological community 
+- Compare two initial conditions
+  - maximum initial species richness (every individual belongs to a different species)
+  - minimum initial species richness (every individual belongs to the same species)
+- Create a two-panel figure:
+  - Panel A:  time series of species richness comparing the two initial conditions 
+  - Panel B: species abundance distribution at dynamic equilibrium from both initial conditions as 'octaves' in a bar plot (average community structure rather than a single reading which is subject to fluctuation)
+
+Final script must run by sourcing the R script from the project root, run without errors, take no longer than one minute to run, and produce a figure in PDF format in the results folder
+
+### Default parameters
+| Parameter | Value |
+|---|---:|
+| Community size (J) | 100 individuals |
+| Time series duration (T) | 200 generations |
+| Species rate (v) | 0.1 |
+
+### Initial conditions
+Initial communities will be stored as vectors where each entry represents one individual and its value (an integer) represents that individual's species identity.
+
+| Initial condition | Description | Vector |
+|---|---|---:|
+| Maximum initial species richness| all individuals have different species identity  | vector of J integers going from 1 to J
+| Minimum initial species richness | all individuals have the same species identity | vector of J integers with the same value
+
+### Step 1 - simulate neutral community for one generation 
+ 
+Here, I will:
+- Set the default parameters and initial conditions
+- Create a function (```sim_one_generation```) that simulates neutral community for one generation and returns the results (for x individuals, there are x/2 steps in a generation)
+- Run the function on the data and plot the results
+
+**Function: sim_one_generation** 
+
+*Aims*  
+Simulate neutral community for one generation and return the result (x individuals, x/2 individuals neutral steps correspond to complete generation)
+
+*Inputs*  
+- community: a vector of the current community (here will be max_rich_comm and min_rich_comm)
+- v: the probability of speciation
+
+*Requirements*  
+- At each step, one individual must die and get replaced in the community by the offspring of another individual (can't be replaced by its own offspring)
+- The offspring introduces  new species with probability v. Otherwise, it inherits the species identity of its parent 
+
+*Pseudocode*  
+Working code:
+
+- Create a function ```sim_one_generation``` with inputs ```community``` and ```v``` where
+- n corresponds to the number of individuals in the community 
+- I will loop through n/2 steps and for each step, will
+  - randomly sample the individual that will die
+  - determine the species identity of the dead individual
+  - determine the parent species identity of the new offspring
+  - determine if speciation happens (probability of v)
+    - if speciation happens, a new species identity gets created for the offspring
+    - if speciation doesn't happen, the offspring gets its parent's species identity 
+  - replace the dead individual by the offspring in the community vector
+- return the community vector after the n/2 steps
+
+*Outputs*  
+ community vector after one generation 
+
+*Function testing*  
+Will test
+- if the returned community vector has the same length as the input community
+- if new species were created, and if they received unique identities
+
+### Step 2 - turning community vector into species abundance `octaves`
+
+Here I will create the function ```community_to_octave```.
+
+**Function: community_to_octave**
+
+*Aims* 
+Converting a community vector to species abundance octaves
+
+*Inputs*  
+community: a vector of the current community (here I will be using min_rich_comm and max_rich_comm)
+
+*Requirements*  
+The first value in the octave vector should represent the number of species with an abundance of 1 and the nth values should represent how many species have an abundance greater than or equal to 2^n-1 but strictly less than 2^n (2^n−1 ≤ Ni < 2^n)
+
+*Pseudocode*  
+- Create an empty octave vector that will store the function's results
+- Create a function ```vector_to_octave``` with as input a community vector where,
+- the community vector will be converted to an abundance table, representing how many individuals there are of each species identity found in the community
+- I will determine the number of octaves
+- for each octave (range 1 to highest octave), I will
+  - count the amount of species whose abundance is greater than or equl to 2^(n-1) but stictly less than 2^n (abundance >= 2^(n-1) & abundances < 2^n>)
+  - store the count associated to each octave in an octave vector
+- Return the octave vector
+
+*Outputs*   
+Octave vector of the community's species distribution
+
+*Function testing*  
+I will test for:
+- community of individuals of the same species
+- community of individuals that all have different species identity
+- if the sum of octaves corresponds to the amount of unique species identities
+
+
+*Notes*
+Searched for background information on species distribution octaves using the following sources:
+
+- Gray, J.S., Bjørgesæter, A., Ugland, Karl.I., 2006. On plotting species abundance distributions. Journal of Animal Ecology 75, 752–756. https://doi.org/10.1111/j.1365-2656.2006.01095.x
+- Matthews, T.J., Whittaker, R.J., 2014. Neutral theory and the species abundance distribution: recent developments and prospects for unifying niche and neutral perspectives. Ecology and Evolution 4, 2263–2277. https://doi.org/10.1002/ece3.1092
+
+Asked AI to show an example of how octaves work
+
+
+### Step 3  - running the two functions
+
+**sim_one_generation**
+
+No simulation results yet, only testing results. 
+
+*Testing expectations and results*
+
+- Returned community vector will have the same length as the input community vector.
+Results matched expectations: test passed.
+
+- New species will get created, and thus also new species identities.
+Results matched expectations: test passed.
+
+
+**community_to_octave**
+
+No simulation results yet, only testing.
+*Testing expectations and results*
+- For a community of individuals of the same species (here 10 individuals), only one octave will have a value associated to it and that value will be 1 (here 4th octave)
+Results matched expectations: test passed.
+- For community of individuals that all have different species identity, the first octave will have a value of x species (x is the total amount of unique species identities) associated to it, all other octaves will have a value of 0.
+Results matched expectations: test passed.
+- The sum of octaves will correspond to the amount of unique species identities.
+Results matched expectations: test passed.
+
+
+### Next steps:
+- Create a loop to simulate the neutral community for 200 generations and for the two initial conditions
+- Consider how to determine dynamic equilibrium for Panel B (consider grouping generations and comparing fluctuation around mean species richness for each group)
+- Compute species abundance distribution at dynamic equilibrium from both initial conditions
+- Plot the results of both analyses
+- Group function testing commands to a separate script in which I will source main script
