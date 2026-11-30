@@ -10,6 +10,8 @@
 
 library(ggplot2)
 library(tidyverse)
+library(patchwork)
+
 
 ## Setting random seed for reproducibility
 set.seed(123)
@@ -28,8 +30,9 @@ J <- 100
 # Time series duration (T)
 T <- 200
 
-# Speciation rate (v)
-v <- 0.1
+
+# Speciation rate (nu)
+nu <- 0.1
 
 # Burn-in period (burn_in)
 burn_in <- 100
@@ -41,7 +44,7 @@ sampling_duration <- 200
 
 stopifnot(J >= 2)
 stopifnot(T >= 1)
-stopifnot(v >= 0 & v <= 1)
+stopifnot(nu >= 0 & nu <= 1)
 stopifnot(burn_in >= 0)
 stopifnot(sampling_duration >= 1)
 
@@ -63,7 +66,7 @@ min_rich_comm <- rep(2, J)
 
 ## 2.1  sim_one_generation() function
 # Descr: Function that simulates neutral community for one generation
-sim_one_generation <- function(community, v) {
+sim_one_generation <- function(community, nu) {
 
   n <- length(community)
 
@@ -83,8 +86,7 @@ sim_one_generation <- function(community, v) {
     parent <- sample(setdiff(1:n, dead), 1)
 
     # Determining whether speciation occurs
-
-    if (runif(1) < v) { # if speciation occurs, 
+    if (runif(1) < nu) { # if speciation occurs, 
 
         # create a new species ID
         offspring <- max(community) +1
@@ -148,7 +150,7 @@ for (condition in names(initial_conditions)) {
     # Simulate for the amount of generations set in the duration object
     for (i in 1:T) {
         
-        community <- sim_one_generation(community, v)
+        community <- sim_one_generation(community, nu)
 
         richness[i +1] <- length(unique(community))
     }
@@ -361,11 +363,11 @@ View(richness_stability$min_rich_comm)
 # Descr: Function that takes a community vector and calculates the average
 # SAD over a specified number (sampling_duration) of generations after a burn-in period
 
-average_octaves <- function(community, burn_in, sampling_duration, v) {
+average_octaves <- function(community, burn_in, sampling_duration, nu) {
 
     ## Burn-in period (no return of octaves)
     for (i in 1:burn_in) {
-        community <- sim_one_generation(community, v)
+        community <- sim_one_generation(community, nu)
     } # no return 
 
     ## Store octaves for T generations after burn-in period
@@ -374,7 +376,7 @@ average_octaves <- function(community, burn_in, sampling_duration, v) {
     ## Simulation for T generations after burn-in period
     for (i in 1:sampling_duration) {
 
-        community <- sim_one_generation(community, v)
+        community <- sim_one_generation(community, nu)
         octave_results[[i]] <- community_to_octave(community)
     } 
 
@@ -414,16 +416,17 @@ average_octaves <- function(community, burn_in, sampling_duration, v) {
 # XXX
 
 ## 7.3 Looping through initial conditions to calculate average species abundance distribution at dynamic equilibrium
+octave_results <- list()
+
 for (condition in names(initial_conditions)) {
 
     community <- initial_conditions[[condition]]
 
-    octave_distr_results <- average_octaves(community, burn_in, sampling_duration, v)
+    octave_distr_results <- average_octaves(community, burn_in, sampling_duration, nu)
 
     # Saving the results into a list
-    richness_stats[[condition]] <- octave_distr_results
+    octave_results[[condition]] <- octave_distr_results
 }
-richness_stats
 
 ################################################
 #### 8. Plotting SAD at dynamic equilibrium ####
@@ -431,8 +434,8 @@ richness_stats
 
 ## 8.1 Combining the results into a single data frame for plotting
 octave_distr_df <- bind_rows(
-    lapply(names(richness_stats), function(condition) {
-        richness_stats[[condition]] %>%
+    lapply(names(octave_results), function(condition) {
+        octave_results[[condition]] %>%
             mutate(Initial_Condition = condition)                   
     }))
 
@@ -486,3 +489,202 @@ panelb <- ggplot(octave_distr_df,
     )
 
 panelb
+
+#############################################
+#### 9. Plot of the two panels together #####
+##############################################
+
+## 9.1 Panel A
+panela <- ggplot(
+    richness_long,
+    aes(
+        x = Generation,
+        y = Species_Richness,
+        colour = Initial_Condition)) +
+
+    geom_line(linewidth = 1) +
+
+    scale_colour_manual(
+        values = c(
+            "Max_Richness" = "blue",
+            "Min_Richness" = "red"
+        ),
+        labels = c(
+            "Max_Richness" = "Maximum initial richness",
+            "Min_Richness" = "Minimum initial richness")
+    ) +
+
+    scale_x_continuous(
+    expand = expansion(mult = 0, add = 0)
+    ) +
+
+    scale_y_continuous(
+    limits = c(0, max(richness_long$Species_Richness)),
+    expand = c(0, 0) 
+    ) +
+
+    labs(
+        x = "Generation",
+        y = "Species richness",
+        title = "A. Time series of species richness under different initial conditions") + 
+    theme_classic(base_size = 12) +
+    theme(
+    plot.title = element_text(face = "bold", size = 12),
+    axis.title = element_text(size = 12),
+    axis.text = element_text(size = 12),
+    plot.margin = margin(t =5, r =15, b =5, l =5),
+
+    ## Legend inside graph
+    legend.position = c(0.25, 0.90),
+    legend.direction = "vertical",
+    legend.title = element_blank(),
+    ## Axis ticks and text
+    axis.text.x = element_text(margin = margin(t = 5)),
+    axis.text.y = element_text(margin = margin(r = 5)),
+    ## Increasing legend size
+    legend.text = element_text(size = 10.5),
+    legend.key.height = unit(0.5, "cm"),
+    legend.key.width = unit(0.8, "cm"),
+    legend.spacing.y = unit(2, "pt"),
+
+    legend.background = element_rect(
+        fill = "white",
+        colour = NA
+    ),
+    legend.key = element_blank(),
+
+    panel.grid = element_blank()
+)
+
+print(panela)
+
+## 9.2  Panel B 
+
+panelb <- ggplot(
+    octave_distr_df,
+    aes(
+    x = factor(Octave),
+    y = Mean_Abundance,
+    fill = Initial_Condition)) +
+
+    ## Bar plot
+
+    geom_col(
+        position = position_dodge(width = 0.8),
+        width = 0.7
+    ) +
+
+    ## Error bars showing standard deviation
+
+    geom_errorbar(
+        aes(
+            ymin = pmax(0, Mean_Abundance - SD_Abundance),
+            ymax = Mean_Abundance + SD_Abundance
+        ),
+        position = position_dodge(width = 0.8),
+        width = 0.2
+    ) +
+
+    ## Colours
+
+    scale_fill_manual(
+        values = c(
+            "max_rich_comm" = "blue",
+            "min_rich_comm" = "red"
+        ),
+        labels = c(
+            "max_rich_comm" = "Maximum initial richness",
+            "min_rich_comm" = "Minimum initial richness"
+        )
+    ) +
+    scale_y_continuous(
+    expand = expansion(mult = c(0, 0.05))
+    ) +
+
+
+    ## Labels
+
+    labs(
+        x = "Abundance octave",
+        y = "Mean number of species",
+        title = "B. Average species abundance distribution under different initial conditions",
+        fill = NULL
+    ) +
+
+    guides(fill = "none") + # suppressing the legend so that I can have one legend for the final plot 
+    theme_classic(base_size = 12) +
+
+    theme(
+        axis.text.x = element_text(margin = margin(t = 5)),
+        axis.text.y = element_text(margin = margin(r = 5)),
+        plot.title = element_text(face = "bold", size = 12),
+        axis.title = element_text(size = 12),
+        axis.text = element_text(size = 12),
+        legend.position = "bottom",
+        panel.grid = element_blank()
+    )
+
+print(panelb)
+
+## 9.2 Two-panel figure 
+
+# Figure caption
+
+figure_caption <- stringr::str_wrap(
+    paste("Figure 2. Neutral model simulation of species richness dynamics and average species abundance distribution under different initial conditions.",
+  "(A) Plot showing the species richness (y-axis) over 200 generations (x-axis) for communities with maximum (blue) and minimum (red) initial species richness,",
+   "(B) Bar plot showing the average species abundance distribution (SAD) at dynamic equilibrium under both initial conditions. Abundance octaves represent species abundance classes (x-axis), while the y-axis represents the mean number of species per octave. Error bars represent ±1 standard deviation across the 200 sampled generations following a burn=in period. Both simulations had a community size of J = 100 and a speciation rate of nu = 0.1.")”
+
+    width = 120
+)
+
+
+# Combining panels and adding caption
+
+parameter_text <- paste0(
+    "Community size: J = ", J,
+    "     Speciation rate: nu= ", nu
+)
+
+final_figure <- (panela / panelb) +
+
+    plot_layout(
+        heights = c(1, 1),
+        guides = "collect"
+    ) +
+
+    plot_annotation(
+        subtitle = parameter_text,
+        caption = figure_caption,
+
+        theme = theme(
+            plot.subtitle = element_text(
+                size = 11,
+                hjust = 0.5,
+                face = "italic",
+                margin = margin(b = 10)
+            ),
+
+            plot.caption = element_text(
+                size = 10.5,
+                hjust = 0,
+                lineheight = 1.2,
+                margin = margin(t = 15)
+            ),
+
+            plot.caption.position = "plot"
+        )
+    ) &
+
+    theme(
+        legend.position = "bottom",
+        legend.direction = "horizontal",
+        legend.box = "horizontal"
+    )
+
+
+# Displaying the final figure
+dev.new(width = 8.27, height = 11.69)
+
+print(final_figure)
+
