@@ -16,18 +16,23 @@ library(tidyverse)
 J <- 100
 
 ## time series duration
-duration <- 200
+T <- 200
 
 ## speciation rate
 v <- 0.1
 
+## Checking parameter values
+stopifnot(J >= 2)
+stopifnot(T >= 1)
+stopifnot(v >= 0 & v <= 1)
+
 ## Initial condition 1: maximum initial species richness 
 # (vector of 100 integers, starting 1 and ending at 100)
-max_rich_comm <- 1:100
+max_rich_comm <- 1:J
 
 ## Initial condition 2: minimum initial species richness
 # (vector of 100 identical integers)
-min_rich_comm <- rep(2, 100)
+min_rich_comm <- rep(2, J)
 # note: here species ID is 2
 
 
@@ -45,20 +50,20 @@ sim_one_generation <- function(community, v) {
 
   n <- length(community)
 
+  # Determning the number of steps
+  steps <- round(n/2)
+
   # Repeat the turnover process of one generation (n/2 steps)
-  for (i in 1:(n/2)) {
+  for (i in seq_len(steps)) {
 
     # Randomly select the individual that will die
-    dead <- sample(seq_along(community), 1)
+    dead <- sample(1:n, 1)
 
     # Determining species ID of dead individual
     dead_species <- community[dead]
 
-    #Removing the dead individual from the community 
-    community <- community[-dead]
-
     # Determining parent of the replacement
-    parent <- sample(which(community != dead_species), 1)
+    parent <- sample(setdiff(1:n, dead), 1)
 
     # Determining whether speciation occurs
 
@@ -72,8 +77,8 @@ sim_one_generation <- function(community, v) {
         offspring <- community[parent] # offspring gets the same species ID has parent
     }
 
-    # Adding the offspring to the community  
-    community <- c(community, offspring)
+    # Replacing the dead individual with offspring 
+    community[dead] <- offspring
   }
 
 return(community)
@@ -109,7 +114,7 @@ community_to_octave <- function(community) {
 
 
   # Determining the number of octaves
-  max_octave <- ceiling(log2(max(abundance))) + 1
+  max_octave <- floor(log2(max(abundance))) + 1
 
   # Creating an empty vector to store the octave counts
   octaves <- numeric(max_octave)
@@ -128,7 +133,7 @@ community_to_octave <- function(community) {
 
 ## Testing the function
 
-# With only one species
+# Test1: only one species
 
 community <- rep(1,10)
 community_to_octave(community)
@@ -137,21 +142,195 @@ community_to_octave(community)
 # which falls between 2^3 and 2^4 (between 2^n-1 and 2^n)
 # output:  [1] 0 0 0 1 0, as expected 
 
-# With 10 different species
+# Test2: 10 different species
 community <- 1:10
-vector_to_octave(community)
+community_to_octave(community)
 
 # expect to have 10 for first octave and nothing for the others as abundance of each species (there are 10 of them) 
 # is 1, which falls within the first octave
 # output: [1] 10,  as expected
 
-# Test that total number of species is correct 
+# Test3: checking number of species with random community 
 community <- sample(1:20, 100, replace = TRUE)
 
-octaves <- vector_to_octave(community)
+octaves <- community_to_octave(community)
 
 sum(octaves)
 length(unique(community))
 # expect to have both be the same length (20), as they both represent 
 # species richness (each species falls within one octave)
 # output: [1] 20, as expected
+
+
+#################################################
+## 3. Simulating changes in species richness under different initial conditions
+##################################################
+
+
+## 3.1 Making a list of the initial conditions
+# so that the list can loop through them 
+initial_conditions <- list(max_rich_comm = max_rich_comm,
+                          min_rich_comm = min_rich_comm)
+
+
+## 3.2 Creating an empty list to store the simulation results in 
+richness_results <- list()
+
+
+## 3.3 Creating a loop to iterate over each initial condition for T generations
+# Iterarting over each initial condition
+for (condition in names(initial_conditions)) {
+
+    # Select the initial community
+    community <- initial_conditions[[condition]]
+    
+    # Store initial species richness
+    
+    richness <- numeric(T + 1) # creating empty numeric vector that will store species richness for each generation
+    richness[1] <- length(unique(community))
+
+    # Simulate for the amount of generations set in the duration object
+    for (i in 1:T) {
+        
+        community <- sim_one_generation(community, v)
+
+        richness[i +1] <- length(unique(community))
+    }
+
+    # Storing the results
+    richness_results[[condition]] <- richness
+}
+
+##  3.4 Inspecting the results
+richness_results$max_rich_comm
+richness_results$min_rich_comm
+
+## 3.5 Testing the loop
+
+# Test 1: initial species richness 
+
+richness_results$max_rich_comm[1] 
+# expect 100, as there are 100 different species in the initial condition
+# output: [1] 100, as expected
+
+richness_results$min_rich_comm[1] 
+# expect 1, as there is
+# output: [1] 1, as expected
+
+# Test 2: results length
+length(richness_results$max_rich_comm)
+# expect 201, as the duration is set to 200 and we are storing the initial richness as well
+# output: [1] 201, as expected
+
+length(richness_results$min_rich_comm)
+# expect 201, as the duration is set to 200 and we are storing the initial richness as well
+# output: [1] 201, as expected
+
+#######################################################
+### 4. Plotting species richness simulation results
+#######################################################
+
+## Converting the results into a data frame for plotting
+richness_df <- data.frame(
+  Generation = 0:duration,
+  Max_Richness = richness_results$max_rich_comm,
+  Min_Richness = richness_results$min_rich_comm
+)
+
+## Converting the data frame to long format for ggplot
+richness_long <- richness_df %>%
+  pivot_longer(cols = c(Max_Richness, Min_Richness),
+               names_to = "Initial_Condition",
+               values_to = "Species_Richness")  
+
+## Plotting the results
+ggplot (richness_long, aes(x = Generation, y = Species_Richness, color = Initial_Condition)) +
+  geom_line(size = 1) +
+  labs(title = "Species Richness Over Generations",
+       x = "Generation",
+       y = "Species Richness") +
+  theme_minimal() +
+  scale_color_manual(values = c("Max_Richness" = "blue", "Min_Richness" = "red"),
+                     labels = c("Maximum Initial Richness", "Minimum Initial Richness")) +
+  theme(legend.title = element_blank() )
+
+#############################################
+### 5. Calculating burn-in period and stability of species richness over time
+#############################################
+
+## 5.1 Setting the generation group size for calculating mean richness and fluctuations
+generation_group <- 20
+
+## 5.2 Creating a function for calculating mean richness and fluctuations in generation groups
+calculate_richness_stats <- function(richness, generation_group) {
+
+    # Creating generation numbers
+    generations <- 0:(length(richness) - 1)
+
+    # Assigning each generation to a group
+    group <- ceiling((generations + 1) / generation_group)
+
+    # Creating a data frame to store the results
+    stats_df <- data.frame(
+        Generations = generations,
+        Richness = richness,
+        Group = group
+    )
+
+    # Calculating mean richness and fluctuations for each group
+    stats <- stats_df %>%
+        group_by(Group) %>% #grouping by generation groups
+        summarise(
+            Start_generation = min(Generations),
+            End_generation = max(Generations),
+            Mean_Richness = mean(Richness),
+            SD_Richness = sd(Richness), # calculating standard deviation of richness within each group
+            CV_percent = (sd(Richness) / mean(Richness)) * 100, # calculating coefficient of variation (CV) as a percentage
+            .groups = "drop" 
+        )
+
+    return(stats)
+}
+## 5.3 Running the function on both initial conditions
+
+richness_stats <- list() # creating an empty list to store the results
+
+# Loop to iterate over each initial condition and calculate the richness stats
+for (condition in names(richness_results)) {
+
+    richness_stats[[condition]] <- calculate_richness_stats(
+        richness_results[[condition]],
+        generation_group
+    )
+
+}
+
+## 5.4 Inspecting the results
+
+richness_stats$max_rich_comm
+# note: CV_percent starts very high, steeply drops and already stabilises for the second group (CV percent around 10%)
+richness_stats$min_rich_comm
+# note: CV_percent starts very high, steeply drops  for the second group and then stabilises for the third group (CV percent around 15%)
+
+
+##  5.5 Calculating percentage change in mean richness between groups
+
+richness_stability <- list()
+
+for (condition in names(richness_stats)) {
+
+    richness_stability[[condition]] <- richness_stats[[condition]] %>%
+        mutate(
+            Percentage_change = abs(
+                (Mean_Richness - lag(Mean_Richness)) /
+                lag(Mean_Richness)
+            ) * 100
+        )
+}
+
+##  5.6 Inspecting the results
+View(richness_stability$max_rich_comm)
+View(richness_stability$min_rich_comm)
+
+# note: for both results, the percentage change in mean richness between groups is very high for the first group (as expected) 
+# and then drops steeply and stabilisises for the second group and stabilises 
