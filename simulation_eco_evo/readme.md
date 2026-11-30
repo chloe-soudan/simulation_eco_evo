@@ -59,7 +59,7 @@ Running deterministic modelling to simulate the population distribution and size
 
 a) The next generation's population distribution (based on survival and maturation)
 
-> Finding population distribution of next generation based on survival and maturation rates obtained from the growth matrix. I will use the deterministic_step() function from demographic.r but will name it 'deterministic_survival_maturation' as it computes the population distribution of the next generation based on the growth matrix and that I want my deterministic_step() function to also take into account offspring produced (see below).
+> Finding population distribution of next generation based on survival and maturation rates obtained from the growth matrix. I will use to deterministic_step() function from demographic.r but will name it 'deterministic_survival_maturation' as it computes the population distribution of the next generation based on the growth matrix and that I want my deterministic_step() function to also take into account offspring produced (see below).
 
 > Inputs: (state, growth_matrix)  
 > Expected outputs: 5 by 1 matrix with the population distribution (new_state) of the next generation 
@@ -490,3 +490,209 @@ Results matched expectations: test passed.
 - Compute species abundance distribution at dynamic equilibrium from both initial conditions
 - Plot the results of both analyses
 - Group function testing commands to a separate script in which I will source main script
+
+## Diary entry 5: 30/11 - 23:00
+
+Continuing Part 2
+
+**Script**: part2.R
+
+### Aims and requirements
+
+Today, I will aim to:
+
+- Use coalescence approach (most recent common ancestor) to determine burn-in time
+- run the simulation for as many generations as possible (within the 1min time frame)
+- Harmonize the code so that both plots get their data from one main simulation 
+- Create the final plot 
+- Test the scripts' functions, run it with new (extreme) parameters, and place the tests in a new script (testPart2.R)
+- Ensure that the code is reproducible and test run it using source
+
+### Step 1 - determining the burn-in period 
+
+I will use the most common recent ancestor approach to determine the burn-in period. This approach considers that the initial conditions no longer influence the community once all individuals descend from the same individual of the initial community. Thus, I will
+- Give each individual in the initial communities a unique ID (value from 1 to 100)
+- Modify the sim_one_generation() to track ancestral IDs, as well as species identities
+- Ensure that whenever an individual dies, the replacement offspring's ID is inherited from the ancestral ID of its parent
+- Record the generation at which all individuals share the same ancestral ID for each initial condition
+- Use the larger  of the two MRCA generation values to determine the burn-in period of both simulations. This way, both communities are simulated for the same amount of generations for panel B (equal sampling).
+
+### Step 2 - incorporating burn-in into the script
+
+I will adapt the script so that now, the mainresults. 
+
+*Testing expectations and results*
+
+- Returned community vector will have the same length as the input community vector.
+Results matched expectations: test passed.
+
+- New species will get created, and thus also new species identities.
+Results matched expectations: test passed.
+
+
+**community_to_octave**
+
+No simulation results yet, only testing.
+*Testing expectations and results*
+- For a community of individuals of the same species (here 10 individuals), only one octave will have a value associated to it and that value will be 1 (here 4th octave)
+Results matched expectations: test passed.
+- For community of individuals that all have different species identity, the first octave will have a value of x species (x is the total amount of unique species identities) associated to it, all other octaves will have a value of 0.
+Results matched expectations: test passed.
+- The sum of octaves will correspond to the amount of unique species identities.
+Results matched expectations: test passed.
+
+
+### Next steps:
+- Create a loop to simulate the neutral community for 200 generations and for the two initial conditions
+- Consider how to determine dynamic equilibrium for Panel B (consider grouping generations and comparing fluctuation around mean species richness for each group)
+- Compute species abundance distribution at dynamic equilibrium from both initial conditions
+- Plot the results of both analyses
+- Group function testing commands to a separate script in which I will source main script
+
+## Diary entry 5: 30/11 - 23:00
+
+Continuing Part 2
+
+**Script**: part2.R
+
+### Aims and requirements
+
+Today, I will aim to:
+
+- Use coalescence approach (most recent common ancestor) to determine burn-in time
+- run the simulation for as many generations as possible (within the 1min time frame)
+- Harmonize the code so that both plots get their data from one main simulation 
+- Create the final plot 
+- Test the scripts' functions, run it with new (extreme) parameters, and place the tests in a new script (test_part2.R)
+- Ensure that the code is reproducible and test run it using source
+
+### Step 1 - determining the burn-in period 
+
+We can consider the population at dynamic equilibrium when each individual in the population comes from the same ancestor from the initial condition (most recent common ancestor, MRCA). Thus, I will
+- Give each individual in the initial communities a unique ID (value from 1 to 100)
+- Alter the sim_one_generation() to track ancestral IDs, as wells as species identities
+- Ensure that whenever an individual dies, the replacement offspring's ID is inherited from the ancestral ID of its parent
+- Record the generation at which all individuals share the same ancestral ID for each initial condition
+- Use the larger generation output of the two initial conditions the determine the burn-in period of both simulations. This way, both communities are simulated for the same amount of generations for panel B (equal sampling).
+
+### Step 2 - incorporating burn-in into the script
+
+I will adapt the script so that the main simulation provides the results needed for both panels. I will thus run the simulation for as many generations as possible (see step 3), extract the richness results of the 201 first generations (needed for Panel A), and extract the results for the whole simulation minus the burn-in period to further analyse them and compute the species abundance distributions (Panel B ).
+
+**sim_one_generation() function**
+
+I will modify the existing function to:
+- Add ancestral_id as an input
+- Update the ancestral_id of the replacement offspring to be that of its parent 
+- Ask the function to return both the updated community and ancestral ID vectors
+
+Note: here, species and ancestral ID are two different things. Speciation can happen, creating a new species ID, however no new ancestral lineages can get created.
+
+**main simulation loop**
+I will modify the existing main simulation loop to perform previous tasks but to also: 
+- Run for LT generations (see step 3)
+- Record not only species richness but also ancestral lineages at every generation 
+- Record the generation at which only one ancestral lineage is left
+- Store both species richness and ancestral lineages results
+
+Thus, this loop will now provide results that can be used for panel A and panel B. Indeed, after completion, this loop should have as outputs:
+- Community vectors for LT + 1 generations 
+- Return the generation at which only one ancestral lineage is left for each initial condition, which can be used to determine the burn-in period
+From these, I can extract the richness results of the 201 first generations (needed for Panel A), and extract the results for the whole simulation minus the burn-in period to further analyse them and compute the species abundance distributions (Panel B ).
+
+**average_octaves() function**
+Here, I won't modify the existing function. However, I will run it on the list of communities generated by the main simulation loop, accounting only for communities recorded after the burn-in period.
+
+### Step 3 - calculating max number of simulations
+In a separate script, I will increase the number of generations to be simulated to a maximum, given the alloted running time. To do so, I will set a maximum allotted time of 45 seconds for the main loop function to run and ask R to run simulations for that whole time period (maximum running time for whole script is 1 minute, I thus kept aside 15 seconds for the other smaller functions, tasks, and loops). I will then record the amount of generations R was able to run in  45 seconds, store it as LT (total sampling duration), and use it as an input in my main script. This will be the amount of simulations set to be run by my script. 
+
+Maximising the amount of generations simulated will allow us to obtain more precise results for panel B (as it will take an average of more values)
+
+**Outputs**
+
+New default parameters 
+| Parameter | Value |
+|---|---:|
+| Community size (J) | 100 individuals |
+| Time series duration (T) | 200 generations |
+| Total sampling duration (LT) | 22000 generations |
+| Species rate (nu) | 0.1 |
+
+### Step 4 - create the final plot
+
+I will create the results plots for both analysis using the ggplot2 library:
+- Panel A: Species richness over 200 generations, comparing maximum and minimum initial species richness 
+  - Inputs: results from main simulation loop (extract of first 201 generations)
+  - Plot type: line graph 
+  - x-axis: Generations
+  - y-axis: species richness
+  - Line colour: initial conditions (blue = maximum richness, red = minimum richness)
+- Panel B: Average species abundance distribution (as octaves) at dynamic equilibrium, comparing maximum and minimum initial species richness
+  - Plot type: bar graph
+  - x-axis: octaves
+  - y-axis: mean number of species
+  - Fill colour: initial conditions (blue = maximum richness, red = minimum richness)
+  - Notes: I will change the octave labels to display the actual abundance ranges and add standard deviation error bars to represent fluctuations around dynamic equilibrium
+  
+I will then use the patchwork library to combine the two panels, format the figure to fit on an A4 page, size the title and legend font sizes to 12, and save the resulting figure in the results folder.
+
+### Step 5 - create checks for the new functions
+
+I will create a test file, testPart2.R, which will check the functions and loops and return an error message if expectations are not met.
+
+**parameter values**
+Tests:
+- Community size must be greater than 0
+- Speciation rate must be between 0 and 1
+- Time series duration must be greater than or equal to 1
+- Total sampling duration must be greater than or equal to 1
+- Total sampling duration must be greater than or equal to time series duration 
+
+**sim_one_generation() function**
+Tests:
+- New generation must have the same size as the initial one, as each death was followed by a replacement
+- New species IDs must have been created (speciation)
+- No new ancestral IDs must have been created
+
+**main simulation loop**
+Tests:
+- All return objects must be created
+- Length of output vectors must be the number of LT generations + 1(the initial community)
+- Species richness must be calculated correctly
+- Community size must remain constant throughout the simulations
+- Test that the initial species richnesses are as expected (1 and 100)
+- Check that MRCA was reached in both simulations
+
+**community_to_octave() function**
+
+Here, I will test for a community with known species abundances
+- testing that octave results are as expected 
+- testing that all species are represented
+
+**average_octaves() function**
+
+Here, I will test for a list of communities with known species abundances
+
+- testing octave assignment
+- testing abundance ranges
+
+**the whole script with extreme parameters**
+- no speciation 
+- speciation probability of 1
+- very short simulation
+- very long simulation
+
+ALL TESTS RAN WITHOUT ERRORS OR WARNINGS 
+
+### Step 6 - make sure the code is reproducible
+
+At the beginning of the script (### 0. Workspace setup), I will
+- Empty the environment
+- Make sure I call ```set.seed(123)```
+- Define all parameters and communities required to run the simulation
+- The results directory (where the figure will be stored) is created automatically if it doesn't already exist
+- The final figure saves automatically to results folder in PDF format
+- The script can be run from project root using  ```source("code/part2.R")```
+
+### Next steps
+Run the function, write the results for this section, and start part 3
