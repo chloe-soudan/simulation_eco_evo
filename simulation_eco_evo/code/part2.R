@@ -4,48 +4,65 @@
 # Descr:
 # November 2026
 
-
+#############################
 #### 0. Workspace set up ####
+#############################
 
 library(ggplot2)
 library(tidyverse)
 
-#### 1. Loading the data ####
+## Setting random seed for reproducibility
+set.seed(123)
 
-## community size J
+
+#############################
+#### 1. Loading the data ####
+#############################
+
+
+## 1.1 Setting simulation parameters
+
+# Community size (J)
 J <- 100
 
-## time series duration
+# Time series duration (T)
 T <- 200
 
-## speciation rate
+# Speciation rate (v)
 v <- 0.1
 
-## Checking parameter values
+# Burn-in period (burn_in)
+burn_in <- 100
+
+# Sampling duration (sampling_duration) after burn-in period
+sampling_duration <- 200    
+
+## 1.2 Checking parameter values
+
 stopifnot(J >= 2)
 stopifnot(T >= 1)
 stopifnot(v >= 0 & v <= 1)
+stopifnot(burn_in >= 0)
+stopifnot(sampling_duration >= 1)
 
-## Initial condition 1: maximum initial species richness 
+## 1.3 Defining intial conditions for the community
+
+# Initial condition 1: maximum initial species richness 
 # (vector of 100 integers, starting 1 and ending at 100)
 max_rich_comm <- 1:J
 
-## Initial condition 2: minimum initial species richness
+# Initial condition 2: minimum initial species richness
 # (vector of 100 identical integers)
 min_rich_comm <- rep(2, J)
 # note: here species ID is 2
 
 
+############################################################
+#### 2. Neutral community simulation for one generation ####
+#############################################################
 
-########################################## TIME SERIES OF SPECIES RICHNESS #########################################
-
-
-#################################################
-## 1. Neutral community simulation for one generation
-##################################################
-
-## Function that simulates neutral community for one generation 
-# and returns the result 
+## 2.1  sim_one_generation() function
+# Descr: Function that simulates neutral community for one generation
 sim_one_generation <- function(community, v) {
 
   n <- length(community)
@@ -84,6 +101,7 @@ sim_one_generation <- function(community, v) {
 return(community)
 }
 
+## 2.2 Testing the function
 ## Testing the function 
 
 # On max_rich_comm
@@ -102,70 +120,9 @@ new_species
 # speciation of species ID 102 probably occured during the x/2 time steps but the species must have gone extinct already 
 
 
-#################################################
-## 2. Turning community vector into species abundance octaves
-##################################################
-
-## Function that takes community vector and transforms it to species abundance octave vector
-community_to_octave <- function(community) {
-
-  # Counting how many individuals there are for each species ID
-  abundance <- as.numeric(table(community))
-
-
-  # Determining the number of octaves
-  max_octave <- floor(log2(max(abundance))) + 1
-
-  # Creating an empty vector to store the octave counts
-  octaves <- numeric(max_octave)
-
-  # Calculating the number of species in each octave
-
-  for (n in 1:max_octave) {
-
-    # Count the amount of species whose abundance falls within the octave rANGE
-    octaves[n] <- sum(abundance >= 2^(n-1) & abundance < 2^n)
-  }
-
-  # Return the octave vector
-  return(octaves)
-}
-
-## Testing the function
-
-# Test1: only one species
-
-community <- rep(1,10)
-community_to_octave(community)
-
-# expect to have 0 for each octave except for fourth octave as abundance of the species is 10
-# which falls between 2^3 and 2^4 (between 2^n-1 and 2^n)
-# output:  [1] 0 0 0 1 0, as expected 
-
-# Test2: 10 different species
-community <- 1:10
-community_to_octave(community)
-
-# expect to have 10 for first octave and nothing for the others as abundance of each species (there are 10 of them) 
-# is 1, which falls within the first octave
-# output: [1] 10,  as expected
-
-# Test3: checking number of species with random community 
-community <- sample(1:20, 100, replace = TRUE)
-
-octaves <- community_to_octave(community)
-
-sum(octaves)
-length(unique(community))
-# expect to have both be the same length (20), as they both represent 
-# species richness (each species falls within one octave)
-# output: [1] 20, as expected
-
-
-#################################################
-## 3. Simulating changes in species richness under different initial conditions
-##################################################
-
+##################################################################################################
+## 3. Simulating changes in species richness over T generations under different initial conditions 
+###################################################################################################
 
 ## 3.1 Making a list of the initial conditions
 # so that the list can loop through them 
@@ -175,7 +132,6 @@ initial_conditions <- list(max_rich_comm = max_rich_comm,
 
 ## 3.2 Creating an empty list to store the simulation results in 
 richness_results <- list()
-
 
 ## 3.3 Creating a loop to iterate over each initial condition for T generations
 # Iterarting over each initial condition
@@ -230,20 +186,20 @@ length(richness_results$min_rich_comm)
 ### 4. Plotting species richness simulation results
 #######################################################
 
-## Converting the results into a data frame for plotting
+## 4.1 Converting the results into a data frame for plotting
 richness_df <- data.frame(
-  Generation = 0:duration,
+  Generation = 0:T,
   Max_Richness = richness_results$max_rich_comm,
   Min_Richness = richness_results$min_rich_comm
 )
 
-## Converting the data frame to long format for ggplot
+## 4.2 Converting the data frame to long format for ggplot
 richness_long <- richness_df %>%
   pivot_longer(cols = c(Max_Richness, Min_Richness),
                names_to = "Initial_Condition",
                values_to = "Species_Richness")  
 
-## Plotting the results
+## 4.3 Plotting the results
 ggplot (richness_long, aes(x = Generation, y = Species_Richness, color = Initial_Condition)) +
   geom_line(size = 1) +
   labs(title = "Species Richness Over Generations",
@@ -254,14 +210,75 @@ ggplot (richness_long, aes(x = Generation, y = Species_Richness, color = Initial
                      labels = c("Maximum Initial Richness", "Minimum Initial Richness")) +
   theme(legend.title = element_blank() )
 
-#############################################
-### 5. Calculating burn-in period and stability of species richness over time
-#############################################
+##############################################################
+### 5. Turning community vector into species abundance octaves
+###############################################################
 
-## 5.1 Setting the generation group size for calculating mean richness and fluctuations
+## 5.1 community_to_octave() function
+# Descr:  Function that takes community vector and transforms it to species abundance octave vector
+community_to_octave <- function(community) {
+
+  # Counting how many individuals there are for each species ID
+  abundance <- as.numeric(table(community))
+
+
+  # Determining the number of octaves
+  max_octave <- floor(log2(max(abundance))) + 1
+
+  # Creating an empty vector to store the octave counts
+  octaves <- numeric(max_octave)
+
+  # Calculating the number of species in each octave
+
+  for (n in 1:max_octave) {
+
+    # Count the amount of species whose abundance falls within the octave rANGE
+    octaves[n] <- sum(abundance >= 2^(n-1) & abundance < 2^n)
+  }
+
+  # Return the octave vector
+  return(octaves)
+}
+
+## 5.2 Testing the function
+
+# Test1: only one species
+
+community <- rep(1,10)
+community_to_octave(community)
+
+# expect to have 0 for each octave except for fourth octave as abundance of the species is 10
+# which falls between 2^3 and 2^4 (between 2^n-1 and 2^n)
+# output:  [1] 0 0 0 1 0, as expected 
+
+# Test2: 10 different species
+community <- 1:10
+community_to_octave(community)
+
+# expect to have 10 for first octave and nothing for the others as abundance of each species (there are 10 of them) 
+# is 1, which falls within the first octave
+# output: [1] 10,  as expected
+
+# Test3: checking number of species with random community 
+community <- sample(1:20, 100, replace = TRUE)
+
+octaves <- community_to_octave(community)
+
+sum(octaves)
+length(unique(community))
+# expect to have both be the same length (20), as they both represent 
+# species richness (each species falls within one octave)
+# output: [1] 20, as expected
+
+
+#######################################
+#### 6. Calculating burn-in period ####
+#######################################
+
+## 6.1 Setting the generation group size for calculating mean richness and fluctuations
 generation_group <- 20
 
-## 5.2 Creating a function for calculating mean richness and fluctuations in generation groups
+## 6.2 Creating a function for calculating mean richness and fluctuations in generation groups
 calculate_richness_stats <- function(richness, generation_group) {
 
     # Creating generation numbers
@@ -291,7 +308,7 @@ calculate_richness_stats <- function(richness, generation_group) {
 
     return(stats)
 }
-## 5.3 Running the function on both initial conditions
+## 6.3 Running the function on both initial conditions
 
 richness_stats <- list() # creating an empty list to store the results
 
@@ -305,7 +322,7 @@ for (condition in names(richness_results)) {
 
 }
 
-## 5.4 Inspecting the results
+## 6.4 Inspecting the results
 
 richness_stats$max_rich_comm
 # note: CV_percent starts very high, steeply drops and already stabilises for the second group (CV percent around 10%)
@@ -313,7 +330,7 @@ richness_stats$min_rich_comm
 # note: CV_percent starts very high, steeply drops  for the second group and then stabilises for the third group (CV percent around 15%)
 
 
-##  5.5 Calculating percentage change in mean richness between groups
+##  6.5 Calculating percentage change in mean richness between groups
 
 richness_stability <- list()
 
@@ -328,9 +345,144 @@ for (condition in names(richness_stats)) {
         )
 }
 
-##  5.6 Inspecting the results
+##  6.6 Inspecting the results
 View(richness_stability$max_rich_comm)
 View(richness_stability$min_rich_comm)
 
 # note: for both results, the percentage change in mean richness between groups is very high for the first group (as expected) 
 # and then drops steeply and stabilisises for the second group and stabilises 
+
+
+################################################################################
+#### 7.Average species abundance distribtution (SAD) at dynamic equilibrium ####
+################################################################################
+
+## 7.1 average_octaves() function
+# Descr: Function that takes a community vector and calculates the average
+# SAD over a specified number (sampling_duration) of generations after a burn-in period
+
+average_octaves <- function(community, burn_in, sampling_duration, v) {
+
+    ## Burn-in period (no return of octaves)
+    for (i in 1:burn_in) {
+        community <- sim_one_generation(community, v)
+    } # no return 
+
+    ## Store octaves for T generations after burn-in period
+    octave_results <- vector("list", sampling_duration)
+
+    ## Simulation for T generations after burn-in period
+    for (i in 1:sampling_duration) {
+
+        community <- sim_one_generation(community, v)
+        octave_results[[i]] <- community_to_octave(community)
+    } 
+
+    ## Determining the maximum number of octaves across all generations
+    max_octaves <- max(lengths(octave_results))
+
+    ## Creating a matrix to store the octave distribution for each generation
+    octave_matrix <- matrix(
+        0,
+        nrow = sampling_duration,
+        ncol = max_octaves)
+
+    ## Store octave distributions in the matrix 
+    
+    for (i in 1:sampling_duration) {
+        octave_matrix[i, seq_along(octave_results[[i]])] <- octave_results[[i]]
+    }
+
+    ## Calculating the mean octave distribution across generations
+    mean_octaves <- colMeans(octave_matrix)
+
+    ## Calculating the standard deviation of octave distribution across generations
+    sd_octaves <- apply(octave_matrix, 2, sd)
+
+    ## Sabing results into a dataframe
+    octave_distr_results <- data.frame(
+        Octave = 1:max_octaves,
+        Mean_Abundance = mean_octaves,
+        SD_Abundance = sd_octaves  
+    )
+    return (octave_distr_results)
+
+}
+
+## 7.2 Testing the function 
+
+# XXX
+
+## 7.3 Looping through initial conditions to calculate average species abundance distribution at dynamic equilibrium
+for (condition in names(initial_conditions)) {
+
+    community <- initial_conditions[[condition]]
+
+    octave_distr_results <- average_octaves(community, burn_in, sampling_duration, v)
+
+    # Saving the results into a list
+    richness_stats[[condition]] <- octave_distr_results
+}
+richness_stats
+
+################################################
+#### 8. Plotting SAD at dynamic equilibrium ####
+################################################
+
+## 8.1 Combining the results into a single data frame for plotting
+octave_distr_df <- bind_rows(
+    lapply(names(richness_stats), function(condition) {
+        richness_stats[[condition]] %>%
+            mutate(Initial_Condition = condition)                   
+    }))
+
+
+
+## 8.2 Plotting the results 
+panelb <- ggplot(octave_distr_df,
+ aes(x = factor(Octave), y = Mean_Abundance, color = Initial_Condition)) +
+ 
+ ## Bar plot
+    geom_col(
+        position = position_dodge(width = 0.8),
+        width = 0.7
+    ) +
+
+    ## Error bars showing standard deviation
+    geom_errorbar(
+        aes(
+            ymin = Mean_Abundance - SD_Abundance,
+            ymax = Mean_Abundance + SD_Abundance
+        ),
+        position = position_dodge(width = 0.8),
+        width = 0.2
+    ) +
+
+    ## Colours
+    scale_fill_manual(
+        values = c(
+            "max_rich_comm" = "blue",
+            "min_rich_comm" = "red"
+        ),
+        labels = c(
+            "max_rich_comm" = "Maximum initial richness",
+            "min_rich_comm" = "Minimum initial richness"
+        )
+    ) +
+
+    ## Labels
+    labs(
+        title = "(b) Average species abundance distribution",
+        x = "Abundance octave",
+        y = "Mean number of species",
+        fill = "Initial condition"
+    ) +
+
+    theme_classic() +
+
+    theme(
+        plot.title = element_text(face = "bold"),
+        legend.position = "bottom"
+    )
+
+panelb
