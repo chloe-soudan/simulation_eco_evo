@@ -696,3 +696,189 @@ At the beginning of the script (### 0. Workspace setup), I will
 
 ### Next steps
 Run the function, write the results for this section, and start part 3
+
+## Diary entry 6: 01/12/2026 - 21:30
+
+### AI use for diary entry 5 (forgot to add it to the entry)
+
+Yesterday, I used AI to help me calculate the burn-in period based on ancestral lineages. I put my rationale into a chat and asked it to help me develop a code for it and explain the code to me. 
+I also used the help of AI to format my plots, integrate the burn-in into my already my existing functions, and help me optimize my plots
+
+## Aims
+
+Today, I will
+- Run the part2.R script
+- Inspect the results 
+- Write the results section for Part 2
+
+I will then start Part 3. To do so, I will look into the literature to come up with a clear research question and start investigating the use of the Lotka-Volterra model to determine the parameters for the neutral model.
+
+
+### Step 1 - running Part 2
+
+
+**Expected results**
+
+*Panel A*
+
+- Minimum initial species richness: as initial species richness is at its minimum, I expect that species richness will rapidly increase, as new species are created through speciation, and will eventually reach dynamic equilibrium and fluctuate around a relatively stable mean.
+- Maximum initial species richness: as initial species richness is at its maximum, I expect that species richness will rapidly decrease, as rare species are lost quite easily (through demographic stochasticity), and will eventually reach  dynamic equilibrium and fluctuate around a relatively stable mean.
+
+As both communities are modelled under the neutral model, with identical parameters (community size and speciation probability), I expect them to converge towards the same dynamic equilibrium.
+
+*Panel B*
+As Panel B only considers generations following the burn-in period, both communities should have reached dynamic equilibrium in the results included in this plot. Additionally, as the SAD was averaged over a large number of generations, stochastic fluctuations around the equilibrium are smoothed out.  Thus, I  expect both communities to, on average, have very similar results (see above). I also expect the SAD to follow the general neutral theory pattern, with many rare species and relatively few common species. Thus, I expect the highest number of species to occur in the first few abundance octaves (represent the rare species), with progressively fewer species as octaves get higher (represent the common species).
+
+*Ran part2 script from project root using ```source("code/part2.R")*
+
+**Obtained results**
+Results matched expectations
+
+### Step 2 - mini literature review 
+
+Reviewing some literature to develop a research questions for Part 3. My main idea so far is to look at how predation affects community structure (species richness and evenness) in neutral ecological community, so I will look at papers relating to this topic.
+
+**Main sources**
+
+1. Ge et al. (2026)
+  
+  Ge, Y. et al. (2026) “The Recovery of Predators Modulates Prey Community Organization Through Concomitant Changes in Aquatic Trophic Networks,” Diversity and Distributions, 32(6), p. e70221. Available at: https://doi.org/10.1111/ddi.70221.
+
+  *Main takeaways:*
+  - Predator recovery enhanced aquatic insect diversity at local and regional scales
+  => predator-mediated competitive release 
+  - Predator recovery can restrucutre prey biodiversity and trophic networds in ways that enhance ecological heterogeneity and potentially strengthen ecosystem resilience 
+
+  *Potential questions:*
+  - how does this look under neutral model, and how does predation affect SAD? 
+
+2. Ryberg et al. (2012)
+
+  Ryberg, W.A., Smith, K.G. and Chase, J.M. (2012) “Predators alter the scaling of diversity in prey metacommunities,” Oikos, 121(12), pp. 1995–2000. Available at: https://doi.org/10.1111/j.1600-0706.2012.19620.x.
+
+
+  *Main takeaways:*
+  - Generalist predators increase the relative importance of stochasticity in community assembly, which thend to increase beta-diversity among sites
+
+  Note: may not use this paper for project
+
+3. Fuller et al. (2005)
+  
+  Fuller, M.M., Romanuk, T.N. and Kolasa, J. (2005) “Effects of predation and variation in species relative abundance on the parameters of neutral models,” Community Ecology, 6(2), pp. 229–240. Available at: https://doi.org/10.1556/ComEc.6.2005.2.11.
+
+
+  *Main takeaways*
+  - Under neutral model, variation in species proportions and species richness comes from variation in community size and dispersal limitation
+  - In their example, richness and evenness of community are greater in samples with high predator densities
+  => "natural variation in predator den-
+  sities, and the proportion of the metacommunity that
+  supports high predator densities, can influence the com-
+  munity and metacommunity species patterns of prey"
+  => Hubbell’s algorithms are insuffi-
+  cient to account for the assembly process in the natural
+  system we studied
+
+4. Socolar and Washburne, 2015
+
+  Socolar, J. and Washburne, A. (2015) “Prey Carrying Capacity Modulates the Effect of Predation on Prey Diversity,” The American Naturalist, 186(3), pp. 333–347. Available at: https://doi.org/10.1086/682362.
+
+  *Main takeaways:*
+  - effect of prey-switching predation depends on predator's attack rate, degree of prey switching, prey-carrying capacity, prey metacommunity richness
+  => together will determine whether a predation regime will increase or decrease the richness of a neutral prey community
+  => Metacommunity richness and carrying capacity can reverse the effect of predation on species 
+
+  *Potential questions:*
+  - how does metacommunity richness affect predation effect on SAD?
+  - how does speciation probability affect the effect of predation on species richness?
+
+5. Azaele, S. et al. (2016) “Statistical mechanics of ecological systems: Neutral theory and beyond,” Reviews of Modern Physics, 88(3), p. 035003. Available at: https://doi.org/10.1103/RevModPhys.88.035003.
+
+  Paper on why neutral models are good but should be adapted 
+
+6. Karakoç, C., Clark, A.T. and Chatzinotas, A. (2020) “Diversity and coexistence are influenced by time‐dependent species interactions in a predator–prey system,” Ecology Letters. Edited by B. Blasius, 23(6), pp. 983–993. Available at: https://doi.org/10.1111/ele.13500.
+
+*Main takeaways*
+- Predators boost the number of causal interactions among community members, lead to reduced dynamic stability, but higher coexistence among prey species
+- Main effect between communities in the absence and presence of predators were changes in total prey abundance and in species dynamics
+
+**Other sources**
+- Al Hammal, O. et al. (2015) “When Can Species Abundance Data Reveal Non-neutrality?,” PLOS Computational Biology. Edited by S. Allesina, 11(3), p. e1004134. Available at: https://doi.org/10.1371/journal.pcbi.1004134.
+
+
+- Canard, E. et al. (2012) “Emergence of Structural Patterns in Neutral Trophic Networks,” PLoS ONE. Edited by T. Ravasi, 7(8), p. e38295. Available at: https://doi.org/10.1371/journal.pone.0038295.
+
+- Haegeman, B. and Loreau, M. (2011) “A mathematical synthesis of niche and neutral theories in community ecology,” Journal of Theoretical Biology, 269(1), pp. 150–165. Available at: https://doi.org/10.1016/j.jtbi.2010.10.006.
+
+- Morrow, K.H. (2024) “Neutral and niche theory in community ecology: a framework for comparing model realism,” Biology & Philosophy, 39(1), p. 4. Available at: https://doi.org/10.1007/s10539-024-09941-5.
+
+
+### Step 3 - Potential research questions
+
+Main aim: investigate how predation affects community structure (species richness and evenness) in neutral ecological community?
+
+
+**Potential research questions**
+
+- How does initial community richness affect predation effect on species abundance distribution?
+- How do different levels of predation affect species richness and evenness in neutral communities
+- How does speciation probability affect the effect of predation on species richness?
+
+**Picking a question**
+
+*Starting question:* 
+"How does predation affect species richness and SAD in neutral ecological communities with low initial richness?"
+
+*Possible expansions:*  
+- "Does initial community richness affect the impact of predation on species abundance distribution and richnes in neutral ecological communities?"
+- "How does predation affect species richness and evenness, derived from SAD, in neutral ecological communities with low initial richness?"
+
+
+*Why?*
+Most studies investigating the effect of predation on ecological communities mainly focus on the changes in species richness and not necessarily in SAD. However SAD provides valuable information on community structure. In their study, Fuller et al. (2005) found that predation does affect SAD, reflecting the effect of predation on abundances of previously dominant or rare species.  However,  Fuller et al. (2005) didn't examine how these effects differ with  different initial community richness. Indeed, I suspect that communities with different initial species richness may experience the effects of predation in different ways. Understanding these differences could provide further insights on how predator (re)introductions affect prey community structures, particularly in low-biodiversity communities. By investigating changes in both species richness and SAD, we could establish whether predation simply changes the number of species in the community, or if it also alters the balance of abundances within that community. This would further be useful for understanding how predator recovery may influence a community's biodiversity and sensitivity to environmental changes (Kvålseth, 2024; Sæther et al. 2024, pp. 9-20 )
+
+*Sources:*
+Sources from earlier and 
+
+- Kvålseth, T.O., 2024. Diversity analysis: Richness versus evenness. Ecology and Evolution 14, e70275. https://doi.org/10.1002/ece3.70275
+- Sæther, B., Engen, S. and Solbu, E.B. (2024) “Assessing the sensitivity and resistance of communities in a changing environment,” Journal of Animal Ecology, 93(1), pp. 8–20. Available at: https://doi.org/10.1111/1365-2656.14003.
+
+
+
+
+
+
+### Step 4 - temptative workflow and flowchart
+
+**Tentative workflow**
+
+- Start with neutral model from part 2
+- Use Lotka-Volterra model to determine biologically reasonable community sizes and predation parameters
+-  Introduce predation into the neutral model (individual-based model)
+- Establish different treatments
+- Run the model under the different treatments 
+- Investigate the results (species evenness and richness and SAD)
+- Compare treatments and interpret the results 
+
+For my research, I will consider the community assembly process to follow the steps of this flowchart 
+
+*Tentative flowchart*
+```mermaid
+flowchart LR
+    A[Initial community] --> B[Random death]
+    A --> C[Predation]
+    B --> D[Random replacement]
+    C --> D
+    D --> F{Speciation?}
+    F -->|Yes| G[New species]
+    F -->|No| H[Existing species]
+    G --> I[New community]
+    H --> I
+    I --> J[Next iteration]
+    J --> A
+```
+### AI use
+- Once I picked out some main papers to read, I asked ID to help me identify more key papers to read that relate to my research topic. 
+
+### Next steps
+- Start building the Lotka-Volterra model
+- Adapt the neutral model of part 2 for my research question
