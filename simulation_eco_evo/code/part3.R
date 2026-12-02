@@ -36,6 +36,8 @@ b <- 0.001
 # Mortality rate of predators
 m <- 0.05
 
+# from Socolar and Washburn (2015)
+
 ##########################################
 #### 2. Equilibrium population sizes ####
 ##########################################
@@ -45,6 +47,9 @@ N_eq <- m / (b*a)
 
 # Equilibrium predator population size
 P_eq <- r / a
+
+N_eq
+P_eq
 
 #####################################################
 #### 3. Parameters from the Lotka-Volterra model ####
@@ -57,6 +62,14 @@ P <- P_eq
 
 # Predation mortality rate 
 predation_rate <- a * P
+
+# Time interval per replacement event
+dt <- 2/J  # provisional: one LV time unit
+
+# Predation probability
+predation_probability <- 1 - exp(-predation_rate* dt)
+
+print(predation_probability)
 
 
 #################################
@@ -99,15 +112,53 @@ initial_conditions <- list(
     High = high_rich_comm
 )
 
-
-######################################
-#### 5. Simulation settings ##########
-######################################
-
+################################################
+#### 5. Neutral model with non-selective predation
+################################################
 
 sim_one_generation <- function(
     community,
     ancestral_id,
     nu,
     predation_probability
-)
+) {
+
+    n <- length(community)
+
+    # Number of replacement events per generation
+    steps <- round(n / 2)
+
+    # Repeat turnover process
+    for (i in seq_len(steps)) {
+
+        # Determine whether mortality is caused by predation
+        predation <- runif(1) < predation_probability
+
+        # Select individual to die
+        dead <- sample(1:n, 1)
+
+        # Select parent for replacement
+        parent <- sample(setdiff(1:n, dead), 1)
+
+        # Determine whether speciation occurs
+        if (runif(1) < nu) {
+
+            offspring <- max(community) + 1
+
+        } else {
+
+            offspring <- community[parent]
+        }
+
+        # Replace dead individual
+        community[dead] <- offspring
+
+        # Inherit ancestral identity
+        ancestral_id[dead] <- ancestral_id[parent]
+    }
+
+    return(list(
+        community = community,
+        ancestral_id = ancestral_id
+    ))
+}
