@@ -882,3 +882,91 @@ flowchart LR
 ### Next steps
 - Start building the Lotka-Volterra model
 - Adapt the neutral model of part 2 for my research question
+
+## Diary entry 7: 02/12/2026 - 22:15 
+
+*Tentative workflow for the coming days*
+```mermaid
+flowchart TD
+    A["Step 1: Select and justify ecological parameters (for the Lotka-Volterra model), using the literature <br/>(r, a, b, m)"]
+    
+    B["Step 2: Use the Lotka-Volterra model, determine a biologically reasonable community size (J) and predation probability"]
+    
+    C["Step 3: Introduce predation into the neutral model from part 2 and update the model (new parameters) "]
+    
+    D["Step 4: Investigate species richness, abundance distributions, and evenness"]
+
+    A --> B --> C --> D
+
+```
+
+Today, I will start working on step 1 and 2 of the workflow. However, I will first do some background research on the Lotka-Volterra model.
+
+### Step 0 - Lotka-Volterra model 
+
+Classic Lotka-Volterra formula:
+$$
+\frac{dN}{dt} = rN - aNP
+$$
+
+$$
+\frac{dP}{dt} = baNP - mP
+$$
+
+Where r is the intrinsic rate of increase, a is the attack rate, b is the conversion efficiency, and m is the per-capita mortality rate of the predators.
+
+Thus, I will use previous studies to determine these parameters for my Lotka-Volterra model. 
+
+In the model, the equilibrium formulas are the following:
+
+(1) Prey population stops changing when $$ P = \frac{r}{a} $$
+(2) Predator population stops changing when $$ N = \frac{m}{(ba)}$$
+
+These are the formulas that I will use to determine community size (J).
+
+Additionally, the formula for the per-capita mortality rate due to predation is $$ Predation pressure = aP $$
+
+From here, we can derive the formula for the predation probability: $$ p_{\text{pred}} = 1 - e^{-aP\Delta t} $$
+
+However, this formula requires an input for Δt (length of a single time step). Here, I will assume that one Lotka-Volterra time unit corresponds to one generation. As previously established, the neutral model considers that there are J/2 time steps per generation. Thus the length of a time step in the Lotka-Volterra model is $ \frac{1}{\frac{J}{2}}  = \frac{2}{J}$.
+Doing this allows for the per-capita mortality rate (with continuous time scale) to be converted into a predation probability (with discrete time scale) for each time step in the neutral model.
+
+*Sources*:
+- https://rpubs.com/hankstevens/LVpredpreyIR
+
+### Step 1 - finding ecological parameters for the LV model
+
+Here, I will use the parameters from Kay and Knowlton (2015):
+
+| Parameter | Value |
+|---|---:|
+| r| 4.92 |
+| a | 0.753 |
+| b | 0.0022 |
+| m | 0.089 |
+
+
+Note: paper only looks at one prey species, need to ask the instructor's opinion. 
+
+### Step 2 - Setting up the Lotka-Volterra
+
+I will set up the formulae from Step 0 in R and solve for them.
+
+**Outputs**
+- Prey population size = 53
+- Predator population size = 7
+- Predation probability = 0.167
+
+Note: I need to decided whether community size J should be the prey population size and equilibirum or if I should add the predator population size at equilibrium to it too. 
+
+### Next steps
+
+Introduce predation to the neutral model from Part 2.per
+
+### AI use
+I asked AI to help me understand how to determine an appropriate time-step conversion between the continuous Lotka-Volterra model and the discrete time-step neutral model. It gave me the conversion by Wilson (2000).
+
+### Sources
+
+- Kay, S., Powell, J. and Knowlton, F. (2015) “Canid Social Structure and Density Dependence Improve Predator-Prey Models of Canis latrans and Lepus californicus in Curlew Valley, UT,” Open Journal of Ecology, 05(04), pp. 120–135. Available at: https://doi.org/10.4236/oje.2015.54011.
+- Wilson, W. (2000) Simulating Ecological and Evolutionary Systems in C. 1st ed. Cambridge University Press. Available at: https://doi.org/10.1017/CBO9780511623424.
