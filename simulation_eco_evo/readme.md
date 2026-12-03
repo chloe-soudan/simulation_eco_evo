@@ -970,3 +970,11 @@ I asked AI to help me understand how to determine an appropriate time-step conve
 
 - Kay, S., Powell, J. and Knowlton, F. (2015) “Canid Social Structure and Density Dependence Improve Predator-Prey Models of Canis latrans and Lepus californicus in Curlew Valley, UT,” Open Journal of Ecology, 05(04), pp. 120–135. Available at: https://doi.org/10.4236/oje.2015.54011.
 - Wilson, W. (2000) Simulating Ecological and Evolutionary Systems in C. 1st ed. Cambridge University Press. Available at: https://doi.org/10.1017/CBO9780511623424.
+
+## Diary entry 8: 03/12/2026 - 
+
+- only include prey population size, that is what I am investigating 
+
+Today, I will start working on part 3 and 4 of the flowchar.
+
+### 
