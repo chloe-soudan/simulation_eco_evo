@@ -971,10 +971,55 @@ I asked AI to help me understand how to determine an appropriate time-step conve
 - Kay, S., Powell, J. and Knowlton, F. (2015) “Canid Social Structure and Density Dependence Improve Predator-Prey Models of Canis latrans and Lepus californicus in Curlew Valley, UT,” Open Journal of Ecology, 05(04), pp. 120–135. Available at: https://doi.org/10.4236/oje.2015.54011.
 - Wilson, W. (2000) Simulating Ecological and Evolutionary Systems in C. 1st ed. Cambridge University Press. Available at: https://doi.org/10.1017/CBO9780511623424.
 
-## Diary entry 8: 03/12/2026 - 
+## Diary entry 8: 03/12/2026 - 23:00
 
-- only include prey population size, that is what I am investigating 
+Today, I will begin working on Step 3 and 4 of the flowchart, focusing on introducing predation into the neutral model and investigating its effects on species richness.
 
-Today, I will start working on part 3 and 4 of the flowchar.
+### Step 3 and 4
 
-### 
+From Step 2, I have obtained the equilibrium population sizes of both prey and predators, under the Lotka-Volterra with parameters values obtained from the literature.
+
+For the neutral model into which I will introduce predation, I will use the equilibrium prey population size as the community size (J), as this is the community of interest in this project. I will then incorporate predation as an additional source of mortality. However, I will explore the possibility that predation is non-random, with predators preferentially selecting more abundant prey species (prey switching). I will thus set three levels of prey-switching strength: random predation, moderate prey-switching, high prey-switching. Here, prey-switching refers to predators selecting prey based on their abundance (select for more abundant prey).
+
+The predation probability calculated from the Lotka-Volterra model will represent the intermediate predation treatments, while the control treatment will have a predation probability of 0. I will also include a high predation treatment, which will be twice the intermediate predation probability.
+
+Moreover, to increase the realism of the model, I will introduce immigration as the source of new species into the community, rather than speciation.
+
+To include predation into the sim_one_generation() function, I will add a stochastic predation event at each time step. Background mortality will remain unchanged (one randomly selected individual will die each time step). Additionally, there will be a probability (predation probability) that an additional individual dies as a result of predation. 
+
+I will keep the replacement mechanism consistent with the neutral model, regardless of the cause of death (neutral recruitment process)
+
+Finally, I will run the simulation across all combinations of prey-switching strength  and predation pressure treatments.
+
+
+### Step 4
+
+For this step, I will initially focus on investigating species richness.
+
+I will adapt the code that processes the simulation results into species richness metrics from Part 2 for the new data stcucture.
+I will then do so for the plotting code too, and run them..
+
+**Expected results**
+
+- Increasing predation pressure will result in higher species richness
+- Increasing predator switiching strength will also result in higher species richness
+
+**Outputs**
+Higher predation probability was indeed linked to higher species richness. However, this was only the case when predation was not random. Indeed, when predation was not selective, differences in species richness across predation pressure treatments were relatively small. As switching strength increased though, so did the effect of predation on species richness.
+
+
+| Switching strength | Predation treatment | Mean richness | SD | SE |
+|---|---|---:|---:|---:|
+| Weak | Control | 13.2 | 2.61 | 0.0176 |
+| Weak | Intermediate | 14.7 | 2.67 | 0.0180 |
+| Weak | High | 15.6 | 2.65 | 0.0178 |
+| Intermediate | Control | 13.0 | 2.67 | 0.0180 |
+| Intermediate | Intermediate | 15.4 | 2.70 | 0.0182 |
+| Intermediate | High | 16.8 | 2.63 | 0.0178 |
+| Strong | Control | 13.2 | 2.69 | 0.0181 |
+| Strong | Intermediate | 16.1 | 2.70 | 0.0182 |
+| Strong | High | 18.0 | 2.69 | 0.0181 |
+
+### Next steps
+- Investigate SAD and species evenness
+- Interpret the results 
