@@ -21,9 +21,6 @@ set.seed(123)
 #### 1. Lotka-Volterra parameters ####
 ######################################
 
-
-## Model parameters
-
 # Intrinsic growth rate of prey
 r <- 4.91
 
@@ -70,26 +67,25 @@ predation_probability <- 1 - exp(-predation_rate* dt)
 
 print(predation_probability)
 
+
 #######################
 #### 4. Treatments ####
 #######################
 
 #### 4.1 Initial conditions for the community ####
 
-# Low initial richness: 5 species
+# Low initial richness: 4 species
 low_rich_comm <- rep(1:4, length.out = J)
 
-# Intermediate initial richness: 25 species
+# Intermediate initial richness: 14 species
 intermediate_rich_comm <- rep(1:14, length.out = J)
 
-# High initial richness: 100 species
+# High initial richness: 28 species
 high_rich_comm <- rep(1:28, length.out = J)
 
 # Storing initial conditions
 initial_conditions <- list(
-    Low = low_rich_comm,
-    Intermediate = intermediate_rich_comm,
-    High = high_rich_comm)
+    Low = low_rich_comm)
 
 #### 4.2 Predation treatments ####
 predation_treatments <- c(
@@ -97,14 +93,34 @@ predation_treatments <- c(
   Intermediate = predation_probability,
   High = 2 * predation_probability)
 
+#### 4.3 Prey-switching strengths
+switching_strengths <- c(
+    Weak = 1.5,
+    Intermediate = 2,
+    Strong = 3
+)
+
+#### 4.4 Immmigration rates ####
+# Regional species pool
+regional_pool <- 1:100
+
+# Single immigration rate
+immigration_treatments <- c(
+    Immigration = 0.1
+)
+
+
 ###################################################################
 #### 5. Introducing predation to sim_one_generation() function ####
 ###################################################################
+
 sim_one_generation <- function(
     community,
     ancestral_id,
-    nu,
-    predation_probability # add predation_probability as an argument
+    immigration_rate,
+    predation_probability,
+    regional_pool,
+    switching_strength = 1
 ) {
 
     n <- length(community)
@@ -112,44 +128,280 @@ sim_one_generation <- function(
 
     for (i in seq_len(steps)) {
 
-      # Recording the random death that occurs at each time step 
-      random_death <- sample((1:n), 1)
-      dead<- random_death
+        # Background mortality
+        random_death <- sample.int(n, 1)
+        dead <- random_death
 
-      # Check if predation occurs 
-      predation <- runif(1) < predation_probability
-      
-      if (predation) {
-            # Randomly select an individual to be predated upon, that is different than the individual that dies randomly
-            predation_death <- sample(setdiff(1:n, random_death), 1)
+        # Predation may cause a second death
+        predation <- runif(1) < predation_probability
 
-            # Adding the death due to predation to the list of deaths for that time step
-            dead <- c(dead, predation_death)
+        if (predation) {
+
+            species_abundance <- table(community)
+            species_ids <- as.numeric(names(species_abundance))
+
+            prey_selection_abilities <- as.numeric(
+                species_abundance^switching_strength
+            )
+
+            prey_probabilities <- prey_selection_abilities /
+                sum(prey_selection_abilities)
+
+            selected_prey_species <- species_ids[
+                sample.int(
+                    length(species_ids),
+                    size = 1,
+                    prob = prey_probabilities
+                )
+            ]
+
+            prey_individuals <- which(
+                community == selected_prey_species
+            )
+
+            predation_death <- prey_individuals[
+                sample.int(length(prey_individuals), size = 1)
+            ]
+
+            # Avoid counting the same individual twice
+            if (predation_death != random_death) {
+                dead <- c(dead, predation_death)
+            }
         }
 
-        # Determine surviving individuals
         survivors <- setdiff(seq_len(n), dead)
 
+        # Replace dead individuals
         for (dead_individual in dead) {
-            parent <- sample(survivors, 1) # assigning a parent(from survivors) for each dead individual
-            
-            # Determine whether speciation occurs
-            if (runif(1) < nu) {
-                offspring <- max(community) + 1
+
+            # Immigration
+            if (runif(1) < immigration_rate) {
+
+                offspring <- sample(regional_pool, size = 1)
+
+                # Assign a new ancestry ID to immigrant
+                ancestral_id[dead_individual] <- max(ancestral_id) + 1
+
             } else {
+
+                # Local recruitment
+                parent <- survivors[
+                    sample.int(length(survivors), size = 1)
+                ]
+
                 offspring <- community[parent]
+
+                ancestral_id[dead_individual] <- ancestral_id[parent]
             }
 
-            # Replace the dead individual
             community[dead_individual] <- offspring
-
-            # Offspring inherits ancestral ID from parent
-            ancestral_id[dead_individual] <- ancestral_id[parent]
         }
-    
     }
+
     return(list(
         community = community,
         ancestral_id = ancestral_id
     ))
 }
+
+###########################################################
+#### 6. Running simulations for different treatments ####
+###########################################################
+
+# Creating empty lists
+richness_results <- list()
+ancestry_results <- list()
+mrca_results <- list()
+community_results <- list()
+ancestral_communities <- list()
+
+
+for (condition in names(initial_conditions)) {
+
+    for (treatment in names(predation_treatments)) {
+
+        for (immigration in names(immigration_treatments)) {
+
+            for (switching in names(switching_strengths)) {
+
+                for (rep in seq_len(n_replicates)) {
+
+                    # Set initial community
+                    community <- initial_conditions[[condition]]
+
+                    # Assign unique ancestral IDs
+                    ancestral_id <- seq_along(community)
+
+                    # Set initial ancestral community
+                    ancestral_communities[[condition]] <- community
+
+                    # Set predation probability
+                    current_predation <- predation_treatments[[treatment]]
+
+                    # Set immigration rate
+                    current_immigration <- immigration_treatments[[immigration]]
+
+                    # Set switching strength
+                    current_switching <- switching_strengths[[switching]]
+
+                    # Initialise results
+                    richness <- numeric(LT + 1)
+                    lineages <- numeric(LT + 1)
+
+                    communities <- vector("list", LT + 1)
+                    ancestral_ids <- vector("list", LT + 1)
+
+                    richness[1] <- length(unique(community))
+                    lineages[1] <- length(unique(ancestral_id))
+
+                    communities[[1]] <- community
+                    ancestral_ids[[1]] <- ancestral_id
+
+                    mrca_generation <- NA
+
+                    # Run simulation over generations
+                    for (i in seq_len(LT)) {
+
+                        results <- sim_one_generation(
+                            community = community,
+                            ancestral_id = ancestral_id,
+                            immigration_rate = current_immigration,
+                            predation_probability = current_predation,
+                            regional_pool = regional_pool,
+                            switching_strength = current_switching
+                        )
+
+                        community <- results$community
+                        ancestral_id <- results$ancestral_id
+
+                        # Record richness
+                        richness[i + 1] <- length(unique(community))
+
+                        # Record ancestral lineages
+                        lineages[i + 1] <- length(unique(ancestral_id))
+
+                        # Store community composition
+                        communities[[i + 1]] <- community
+                        ancestral_ids[[i + 1]] <- ancestral_id
+
+                        # Identify MRCA
+                        if (lineages[i + 1] == 1 &&
+                            is.na(mrca_generation)) {
+
+                            mrca_generation <- i
+                        }
+                    }
+
+                    # Create unique simulation name
+                    result_name <- paste(
+                        condition,
+                        treatment,
+                        immigration,
+                        switching,
+                        paste0("rep", rep),
+                        sep = "_"
+                    )
+
+                    # Store results
+                    richness_results[[result_name]] <- richness
+                    ancestry_results[[result_name]] <- lineages
+                    mrca_results[[result_name]] <- mrca_generation
+                    community_results[[result_name]] <- communities
+                    ancestral_communities[[result_name]] <- ancestral_ids
+
+                    cat("Completed:", result_name, "\n")
+                }
+            }
+        }
+    }
+}
+
+##############################################
+######### 6. Plotting the results #############
+###############################################
+
+richness_df <- bind_rows(
+  lapply(names(richness_results), function(x) {
+
+    data.frame(
+      simulation = x,
+      generation = 0:LT,
+      richness = richness_results[[x]]
+    )
+
+  })
+)
+
+richness_df <- richness_df %>%
+  separate(
+    simulation,
+    into = c("condition", "treatment", "immigration",
+             "switching", "rep"),
+    sep = "_"
+  )
+
+
+
+ggplot(richness_df,
+       aes(x = generation,
+           y = richness,
+           colour = treatment)) +
+
+  # Individual replicates
+  geom_line(
+    aes(group = interaction(treatment, rep)),
+    alpha = 0.15
+  ) +
+
+  # Mean richness
+  stat_summary(
+    aes(group = treatment),
+    fun = mean,
+    geom = "line",
+    linewidth = 1.2
+  ) +
+
+  # Separate panels
+  facet_grid(switching ~ condition) +
+
+  labs(
+    title = "Effects of predation on species richness under immigration",
+    subtitle = "Immigration rate = 0.1",
+    x = "Generation",
+    y = "Species richness",
+    colour = "Predation treatment"
+  ) +
+
+  theme_classic() +
+
+  theme(
+    legend.position = "bottom",
+    strip.text = element_text(face = "bold")
+  )
+
+#############################################################
+####### 8. Creating a species richness summary table ########
+#############################################################
+
+
+richness_means <- richness_df %>%
+  group_by(switching, treatment) %>%
+  summarise(
+    Mean_richness = mean(richness),
+    SD = sd(richness),
+    SE = sd(richness) / sqrt(n()),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    switching = factor(
+      switching,
+      levels = c("Weak", "Intermediate", "Strong")
+    ),
+    treatment = factor(
+      treatment,
+      levels = c("Control", "Intermediate", "High")
+    )
+  ) %>%
+  arrange(switching, treatment)
+
+print(richness_means)
