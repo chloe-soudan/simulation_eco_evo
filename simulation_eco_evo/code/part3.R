@@ -109,9 +109,26 @@ immigration_treatments <- c(
     Immigration = 0.1
 )
 
+###############################
+#### 5. Ancestral lineages ####
+################################
+community <- initial_conditions[[1]]
+
+# assigning unique local ancestral IDs
+initial_ancestral_id <- seq_along(community)
+
+#  Initializing metacommunity 
+regional_community <- regional_pool
+
+# Assign unique metacommunity ancestral IDs
+regional_ancestral_id <- seq(
+    length(community) + 1,
+    length(community) + length(regional_community)
+)
+
 
 ###################################################################
-#### 5. Introducing predation to sim_one_generation() function ####
+#### 6. Introducing predation to sim_one_generation() function ####
 ###################################################################
 
 
@@ -211,7 +228,7 @@ sim_one_generation <- function(
 }
 
 ###########################################################
-#### 6. Running simulations for different treatments ####
+#### 7. Running simulations for different treatments ####
 ###########################################################
 
 # Creating empty lists
@@ -347,7 +364,7 @@ for (condition in names(initial_conditions)) {
 
 
 ##############################################
-######### 6. Plotting the results #############
+######### 8. Plotting the results #############
 ###############################################
 
 richness_df <- bind_rows(
@@ -406,7 +423,7 @@ ggplot(richness_df,
   )
 
 #############################################################
-####### 8. Creating a species richness summary table ########
+####### 9. Creating a species richness summary table ########
 #############################################################
 
 
