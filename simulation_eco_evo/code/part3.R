@@ -114,13 +114,15 @@ immigration_treatments <- c(
 #### 5. Introducing predation to sim_one_generation() function ####
 ###################################################################
 
+
 sim_one_generation <- function(
     community,
     ancestral_id,
     immigration_rate,
     predation_probability,
     regional_pool,
-    switching_strength = 1
+    regional_ancestral_id,
+    switching_strength
 ) {
 
     n <- length(community)
@@ -177,11 +179,15 @@ sim_one_generation <- function(
             # Immigration
             if (runif(1) < immigration_rate) {
 
-                offspring <- sample(regional_pool, size = 1)
+                # Sampling individual from the metacommunity
+                immigrant <- sample.int(length(regional_pool), size = 1)
 
-                # Assign a new ancestry ID to immigrant
-                ancestral_id[dead_individual] <- max(ancestral_id) + 1
+                offspring <- regional_pool[immigrant]
 
+                # Inherit the ancestral ID from the metacommunity
+                ancestral_id[dead_individual] <- regional_ancestral_id[immigrant]
+
+            
             } else {
 
                 # Local recruitment
@@ -211,7 +217,8 @@ sim_one_generation <- function(
 # Creating empty lists
 richness_results <- list()
 ancestry_results <- list()
-mrca_results <- list()
+initial_ancestry_results <- list()
+burnin_results <- list()
 community_results <- list()
 ancestral_communities <- list()
 
@@ -232,8 +239,11 @@ for (condition in names(initial_conditions)) {
                     # Assign unique ancestral IDs
                     ancestral_id <- seq_along(community)
 
+                    # Store initial ancestral IDs
+                    initial_ancestral_id <- ancestral_id
+
                     # Set initial ancestral community
-                    ancestral_communities[[condition]] <- community
+                    ancestral_communities[[result_name]] <- community
 
                     # Set predation probability
                     current_predation <- predation_treatments[[treatment]]
@@ -247,6 +257,7 @@ for (condition in names(initial_conditions)) {
                     # Initialise results
                     richness <- numeric(LT + 1)
                     lineages <- numeric(LT + 1)
+                    initial_lineages <- numeric(LT + 1)
 
                     communities <- vector("list", LT + 1)
                     ancestral_ids <- vector("list", LT + 1)
@@ -254,10 +265,13 @@ for (condition in names(initial_conditions)) {
                     richness[1] <- length(unique(community))
                     lineages[1] <- length(unique(ancestral_id))
 
+                    initial_lineages[1] <- length(initial_ancestral_id)
+
                     communities[[1]] <- community
                     ancestral_ids[[1]] <- ancestral_id
 
-                    mrca_generation <- NA
+                    # Initialise burn-in
+                    burnin_generation <- NA
 
                     # Run simulation over generations
                     for (i in seq_len(LT)) {
@@ -267,7 +281,8 @@ for (condition in names(initial_conditions)) {
                             ancestral_id = ancestral_id,
                             immigration_rate = current_immigration,
                             predation_probability = current_predation,
-                            regional_pool = regional_pool,
+                            regional_pool = regional_community,
+                            regional_ancestral_id = regional_ancestral_id,
                             switching_strength = current_switching
                         )
 
@@ -277,18 +292,26 @@ for (condition in names(initial_conditions)) {
                         # Record richness
                         richness[i + 1] <- length(unique(community))
 
-                        # Record ancestral lineages
+                        # Record total ancestral lineages
                         lineages[i + 1] <- length(unique(ancestral_id))
+
+                        # Record surviving initial ancestral lineages
+                        initial_lineages[i + 1] <- length(
+                            intersect(
+                                unique(ancestral_id),
+                                initial_ancestral_id
+                            )
+                        )
 
                         # Store community composition
                         communities[[i + 1]] <- community
                         ancestral_ids[[i + 1]] <- ancestral_id
 
-                        # Identify MRCA
-                        if (lineages[i + 1] == 1 &&
-                            is.na(mrca_generation)) {
+                        # Identify burn-in
+                        if (initial_lineages[i + 1] <= 1 &&
+                            is.na(burnin_generation)) {
 
-                            mrca_generation <- i
+                            burnin_generation <- i
                         }
                     }
 
@@ -304,9 +327,15 @@ for (condition in names(initial_conditions)) {
 
                     # Store results
                     richness_results[[result_name]] <- richness
+
                     ancestry_results[[result_name]] <- lineages
-                    mrca_results[[result_name]] <- mrca_generation
+
+                    initial_ancestry_results[[result_name]] <- initial_lineages
+
+                    burnin_results[[result_name]] <- burnin_generation
+
                     community_results[[result_name]] <- communities
+
                     ancestral_communities[[result_name]] <- ancestral_ids
 
                     cat("Completed:", result_name, "\n")
@@ -315,6 +344,7 @@ for (condition in names(initial_conditions)) {
         }
     }
 }
+
 
 ##############################################
 ######### 6. Plotting the results #############
@@ -329,18 +359,14 @@ richness_df <- bind_rows(
       richness = richness_results[[x]]
     )
 
-  })
-)
+  }))
 
 richness_df <- richness_df %>%
   separate(
     simulation,
     into = c("condition", "treatment", "immigration",
              "switching", "rep"),
-    sep = "_"
-  )
-
-
+    sep = "_")
 
 ggplot(richness_df,
        aes(x = generation,
