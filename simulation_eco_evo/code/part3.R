@@ -126,11 +126,135 @@ regional_ancestral_id <- seq(
     length(community) + length(regional_community)
 )
 
+###########################################################################################
+##### 6. Simulating the metacommunity until burn-in to find regional pool distribution ####
+###########################################################################################
+
+## 6.0 Parameters for the metacommunity simulation
+
+# Speciation rate
+nu <- 0.1
+
+# Metacommunity size
+J_meta <- 500
+
+# Initial regional community
+initial_regional_pool <- rep(1:10, length.out = J_meta)
+
+# Assign unique ancestral IDs
+regional_ancestral_id <- seq_len(J_meta)
+
+# Store initial ancestral IDs
+initial_regional_ancestral_id <- regional_ancestral_id
+
+# Species ID counter
+next_species_id <- max(initial_regional_pool) + 1
+
+
+### 6.1 Neutral metacommunity simulation function
+sim_one_metacommunity_generation <- function(
+    regional_community,
+    regional_ancestral_id,
+    nu
+) {
+
+    n <- length(regional_community)
+
+    # Determine number of replacement events
+    steps <- round(n / 2)
+
+    for (i in seq_len(steps)) {
+
+        # Randomly select individual to die
+        dead <- sample(1:n, 1)
+
+        # Select parent
+        parent <- sample(setdiff(1:n, dead), 1)
+
+        # Determine whether speciation occurs
+        if (runif(1) < nu) {
+
+            # Create new species ID
+            offspring <- max(regional_community) + 1
+
+        } else {
+
+            # Inherit parent's species ID
+            offspring <- regional_community[parent]
+        }
+
+        # Replace dead individual
+        regional_community[dead] <- offspring
+
+        # Inherit parent's ancestral ID
+        regional_ancestral_id[dead] <-
+            regional_ancestral_id[parent]
+    }
+
+    return(list(
+        regional_community = regional_community,
+        regional_ancestral_id = regional_ancestral_id
+    ))
+}
+
+### 6.2 Simulating metacommunity until burn-in
+# Initialise metacommunity
+regional_community <- initial_regional_pool
+
+# Store initial ancestral IDs
+initial_regional_ancestral_id <- regional_ancestral_id
+
+# Maximum number of generations
+max_generations <- 100000
+
+# Initialise results
+regional_richness <- numeric(max_generations + 1)
+regional_lineages <- numeric(max_generations + 1)
+
+regional_richness[1] <- length(unique(regional_community))
+regional_lineages[1] <- length(unique(regional_ancestral_id))
+
+# Initialise burn-in
+regional_burnin <- NA
+
+# Run simulation
+for (i in seq_len(max_generations)) {
+
+    results <- sim_one_metacommunity_generation(
+        regional_community,
+        regional_ancestral_id,
+        nu
+    )
+
+    regional_community <- results$regional_community
+
+    regional_ancestral_id <- results$regional_ancestral_id
+
+    # Record species richness
+    regional_richness[i + 1] <-
+        length(unique(regional_community))
+
+    # Record ancestral lineages
+    regional_lineages[i + 1] <-
+        length(unique(regional_ancestral_id))
+
+    # Identify MRCA
+    if (regional_lineages[i + 1] == 1 &&
+        is.na(regional_burnin)) {
+
+        regional_burnin <- i
+        break
+    }
+}
+
+# Check whether burn-in was reached
+if (is.na(regional_burnin)) {
+    stop("Metacommunity burn-in was not reached.")
+}
 
 ###################################################################
-#### 6. Introducing predation to sim_one_generation() function ####
+#### 7. Introducing predation to sim_one_generation() function ####
 ###################################################################
-
 
 sim_one_generation <- function(
     community,
