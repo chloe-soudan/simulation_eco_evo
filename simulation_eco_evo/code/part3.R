@@ -5,7 +5,7 @@
 # December 2026
 
 #############################
-#### 0. Workspace set up ####
+#### 0. Workspace setup ####
 #############################
 rm(list = ls())
 
@@ -49,7 +49,7 @@ N_eq
 P_eq
 
 #####################################################
-#### 3. Parameters from the Lotka-Volterra model ####
+#### 3. Derived predation parameters ####
 #####################################################
 
 # (prey) community size (J)
@@ -72,16 +72,10 @@ print(predation_probability)
 #### 4. Treatments ####
 #######################
 
-#### 4.1 Initial conditions for the community ####
+#### 4.1 Initial communities ####
 
 # Low initial richness: 4 species
 low_rich_comm <- rep(1:4, length.out = J)
-
-# Intermediate initial richness: 14 species
-intermediate_rich_comm <- rep(1:14, length.out = J)
-
-# High initial richness: 28 species
-high_rich_comm <- rep(1:28, length.out = J)
 
 # Storing initial conditions
 initial_conditions <- list(
@@ -93,44 +87,25 @@ predation_treatments <- c(
   Intermediate = predation_probability,
   High = 2 * predation_probability)
 
-#### 4.3 Prey-switching strengths
+#### 4.3 Prey-switching strengths ####
 switching_strengths <- c(
     Weak = 1.5,
     Intermediate = 2,
     Strong = 3
 )
 
-#### 4.4 Immmigration rates ####
-# Regional species pool
-regional_pool <- 1:100
+#### 4.4 Immigration treatments ####
 
 # Single immigration rate
 immigration_treatments <- c(
     Immigration = 0.1
 )
 
-###############################
-#### 5. Ancestral lineages ####
-################################
-community <- initial_conditions[[1]]
-
-# assigning unique local ancestral IDs
-initial_ancestral_id <- seq_along(community)
-
-#  Initializing metacommunity 
-regional_community <- regional_pool
-
-# Assign unique metacommunity ancestral IDs
-regional_ancestral_id <- seq(
-    length(community) + 1,
-    length(community) + length(regional_community)
-)
-
 ###########################################################################################
-##### 6. Simulating the metacommunity until burn-in to find regional pool distribution ####
+##### 5. Simulating the metacommunity to generate the regional pool ####
 ###########################################################################################
 
-## 6.0 Parameters for the metacommunity simulation
+## 5.1 Metacommunity parameters
 
 # Speciation rate
 nu <- 0.1
@@ -151,7 +126,7 @@ initial_regional_ancestral_id <- regional_ancestral_id
 next_species_id <- max(initial_regional_pool) + 1
 
 
-### 6.1 Neutral metacommunity simulation function
+### 5.2 Metacommunity simulation function
 sim_one_metacommunity_generation <- function(
     regional_community,
     regional_ancestral_id,
@@ -197,7 +172,7 @@ sim_one_metacommunity_generation <- function(
     ))
 }
 
-### 6.2 Simulating metacommunity until burn-in
+### 5.3 Running the metacommunity to burn-in
 # Initialise metacommunity
 regional_community <- initial_regional_pool
 
@@ -252,8 +227,25 @@ if (is.na(regional_burnin)) {
     stop("Metacommunity burn-in was not reached.")
 }
 
+###############################
+#### 6. Initializing ancestral lineages ####
+################################
+community <- initial_conditions[[1]]
+
+# assigning unique local ancestral IDs
+initial_ancestral_id <- seq_along(community)
+
+#  Initializing metacommunity
+regional_community <- regional_pool
+
+# Assign unique metacommunity ancestral IDs
+regional_ancestral_id <- seq(
+    length(community) + 1,
+    length(community) + length(regional_community)
+)
+
 ###################################################################
-#### 7. Introducing predation to sim_one_generation() function ####
+#### 7. Local community simulation function ####
 ###################################################################
 
 sim_one_generation <- function(
@@ -352,7 +344,7 @@ sim_one_generation <- function(
 }
 
 ###########################################################
-#### 7. Running simulations for different treatments ####
+#### 8. Running treatment simulations ####
 ###########################################################
 
 # Creating empty lists
@@ -422,8 +414,8 @@ for (condition in names(initial_conditions)) {
                             ancestral_id = ancestral_id,
                             immigration_rate = current_immigration,
                             predation_probability = current_predation,
-                            regional_pool = regional_community,
-                            regional_ancestral_id = regional_ancestral_id,
+                            regional_pool = regional_pool,
+                            regional_ancestral_id = regional_pool_ancestral_id,
                             switching_strength = current_switching
                         )
 
@@ -488,7 +480,7 @@ for (condition in names(initial_conditions)) {
 
 
 ##############################################
-######### 8. Plotting the results #############
+######### 9. Plotting richness results #############
 ###############################################
 
 richness_df <- bind_rows(
@@ -547,7 +539,7 @@ ggplot(richness_df,
   )
 
 #############################################################
-####### 9. Creating a species richness summary table ########
+####### 10. Summarizing species richness ########
 #############################################################
 
 
