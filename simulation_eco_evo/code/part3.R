@@ -13,6 +13,8 @@ library(ggplot2)
 library(tidyverse)
 library(patchwork)
 
+n_replicates <- 1
+LT <- 2000 
 
 ## Setting random seed for reproducibility
 set.seed(123)
@@ -235,15 +237,6 @@ community <- initial_conditions[[1]]
 # assigning unique local ancestral IDs
 initial_ancestral_id <- seq_along(community)
 
-#  Initializing metacommunity
-regional_community <- regional_pool
-
-# Assign unique metacommunity ancestral IDs
-regional_ancestral_id <- seq(
-    length(community) + 1,
-    length(community) + length(regional_community)
-)
-
 ###################################################################
 #### 7. Local community simulation function ####
 ###################################################################
@@ -253,7 +246,7 @@ sim_one_generation <- function(
     ancestral_id,
     immigration_rate,
     predation_probability,
-    regional_pool,
+    regional_community,
     regional_ancestral_id,
     switching_strength
 ) {
@@ -313,9 +306,9 @@ sim_one_generation <- function(
             if (runif(1) < immigration_rate) {
 
                 # Sampling individual from the metacommunity
-                immigrant <- sample.int(length(regional_pool), size = 1)
+                immigrant <- sample.int(length(regional_community), size = 1)
 
-                offspring <- regional_pool[immigrant]
+                offspring <- regional_community[immigrant]
 
                 # Inherit the ancestral ID from the metacommunity
                 ancestral_id[dead_individual] <- regional_ancestral_id[immigrant]
@@ -375,9 +368,6 @@ for (condition in names(initial_conditions)) {
                     # Store initial ancestral IDs
                     initial_ancestral_id <- ancestral_id
 
-                    # Set initial ancestral community
-                    ancestral_communities[[result_name]] <- community
-
                     # Set predation probability
                     current_predation <- predation_treatments[[treatment]]
 
@@ -414,8 +404,8 @@ for (condition in names(initial_conditions)) {
                             ancestral_id = ancestral_id,
                             immigration_rate = current_immigration,
                             predation_probability = current_predation,
-                            regional_pool = regional_pool,
-                            regional_ancestral_id = regional_pool_ancestral_id,
+                            regional_community = regional_community,
+                            regional_ancestral_id = regional_ancestral_id,
                             switching_strength = current_switching
                         )
 
@@ -482,6 +472,9 @@ for (condition in names(initial_conditions)) {
 ##############################################
 ######### 9. Plotting richness results #############
 ###############################################
+
+print(length(richness_results))
+print(names(richness_results))
 
 richness_df <- bind_rows(
   lapply(names(richness_results), function(x) {
