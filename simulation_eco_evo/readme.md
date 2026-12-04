@@ -1023,3 +1023,91 @@ Higher predation probability was indeed linked to higher species richness. Howev
 ### Next steps
 - Investigate SAD and species evenness
 - Interpret the results 
+
+## Diary entry 9: 04/12/2026 - 21:30
+
+Today, I will start investigating SADs and species evenness (Step 4 of the flowchart)  of my simulation's results. However, to do so, I first need to adapt my method of calculating burn-in period.
+
+### AI use of yesterday 
+
+I explained my aims and the next steps of my project to AI and asked it to help me implement the different elements into my already existing code, while maintaining its structure.
+
+
+### Step 4 - continued
+
+#### Calculating burn-in period
+
+In the neutral model from Part 2,  I defined burn-in as the generation at which all individuals descended from the same ancestor. To do so, I assigned unique ancestral IDs to each individual in the initial community, implemented that each offspring inherited its parent's ancestral ID, and tracked those across generations until only one ancestral ID was left in the community. However, as I will use immigration rather than speciation in the model here, new ancestral IDs will be introduced into the community through immigration. Thus, I can't rely on my previous burn-in calculation method here.
+
+Therefore, I will define burn-in as the first generation at which no more than one ancestral lineage originating from the initial local community remains. Thus, individuals can either descend from this single initial ancestral lineage or from lineages introduced through immigration.
+
+I will first design my code to determine burn-in this way and, if time allows, will alter this into a coalescence method.
+
+Biggest adaptations I made:  
+- added initial_lineages to track how many ancestral lineages from the initial community 
+- added a condition where burn-in was reached when initial_lineages <= 1
+- added initial_ancestry_results to store the number of surviving initial ancestral lineages throughout the simulation
+
+#### Metacommunity model 
+
+Rather than drawing individuals from a random metacommunity, I will create a metacommunity using the neutral model from Part 2.
+However, I will only run the simulations up to the burn-in generation (using the burn-in calculation from above). I will then store the community composition at burn-in and use it as the metacommunity for Part 3.
+
+However, in this step, I will have to ensure that newly created species during speciation events in the metacommunity do not receive IDs that overlap with those already present in the local community 
+
+```next_species_id <- max(
+    c(community, regional_community)
+) + 1
+```
+
+Additionally, I will set the ancestral IDs for the metacommunity to be different than those of the local community (community of interest in Part 3).
+
+
+*Note*: I should consider whether initial species in the local community are a sample from the species of the metacommunity, have some overlap but some unique species, or are completely different. 
+
+#### Spatial abundance distributions
+
+Having adapted my burn-in calculation method to the new model, I can now calculate the SADs once the communities (different treatments) have reached equilibrium. To do so, I will adapt the code from Part 2 to the current model.
+
+*Note*: I will consider the burn-in for each prey-switching treatment to be the largest burn in of the three simulations (predation pressure treatments) of that prey-switching treatment.
+
+#### Diversity measurements
+
+The main aim of my research question was to look at measures of diversity of communities, and how adding predation alters these. I found that an optimised way to do so (in comparison to just looking at species richness and SADs) is to also calculate Hill numbers. Hill numbers provide a framework that unifies several biodiversity metrics into one expression (Broms et al., 2015):
+
+**Hill q = 0, species richness**
+
+$$
+{}^0D = S
+$$
+
+**Hill q = 1, exponential Shannon diversity**
+
+$$
+{}^1D = \exp\left(-\sum_{i=1}^{S} p_i \ln(p_i)\right)
+$$
+
+**Hill q = 2, inverse Simpson diversity**
+
+$$
+{}^2D = \frac{1}{\sum_{i=1}^{S} p_i^2}
+$$
+
+Where:
+
+- \(S\) = Number of species.
+- \(p_i\) = Relative abundance of species \(i\).
+
+I will, with the help of AI, create a code calculating these metrics for the different prey-switching and predator pressure treatments, and try to plot these results.
+
+### Next steps:
+- Look at the results from the SAD analysis and the Hill number analyses and interpret them
+- Consider species ID attribution for the local community 
+- Change burn-in period calculation to coalescence method
+- Alter code to be run on HPC
+
+### Sources:
+Broms, K.M., Hooten, M.B. and Fitzpatrick, R.M. (2015) “Accounting for imperfect detection in Hill numbers for biodiversity studies,” Methods in Ecology and Evolution. Edited by R.B. O’Hara, 6(1), pp. 99–108. Available at: https://doi.org/10.1111/2041-210X.12296.
+
+### AI Use 
+Similarly to yesterday, I provided my aims and workflow to AI, and asked it to help me adapt my existing code accordingly.
