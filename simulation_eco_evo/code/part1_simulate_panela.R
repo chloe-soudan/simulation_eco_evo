@@ -1,7 +1,9 @@
-# !/usr/bin/env Rscript
+# !/bin/usr/bin/env Rscript
 # chloe.soudan26@imperial.ac.uk
-# Scientific computing and simulation for ecology and evolution
-# Part one - panel A
+# Script: part1_simulate_panela.R
+# Descr: deterministic and stochastic simulation for panel A
+# Course: Scientific computing and simulation for ecology and evolution
+
 
 #############################
 #### 0. Workspace set up ####
