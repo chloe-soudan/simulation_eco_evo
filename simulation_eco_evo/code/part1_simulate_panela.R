@@ -1,10 +1,9 @@
+# !/usr/bin/env Rscript
+# chloe.soudan26@imperial.ac.uk
+# Scientific computing and simulation for ecology and evolution
+# Part one - panel A
 
-### !bin/Rscript
-## chloe.soudan26@imperial.ac.uk
-## Scientific computing and simulation for ecology and evolution
-## Part one - panel A
-
-
+#############################
 #### 0. Workspace set up ####
 
 library(ggplot2)
@@ -21,6 +20,7 @@ graphics.off()
 # Sourcing the demohraphic.r script to be able to use its functions
 source("code/demographic.R")
 
+#############################
 #### 1. Loading the data ####
 
 ## Growth Matrix 
@@ -43,10 +43,11 @@ projection_matrix = reproduction_matrix + growth_matrix
 ## Cltuch distribution
 clutch_distribution <- c(0.06,0.08,0.13,0.15,0.16,0.18,0.15,0.06,0.03)
 
-
+#####################################
 #### 2. Initial population sizes ####
-initial_pop_sizes <- c(3, 10, 30, 100) #setting the four adult pop sizes we want to investigate
+initial_pop_sizes <- c(10,100) #setting the four adult pop sizes we want to investigate
 
+####################################
 #### 3. Deterministic modelling ####
 
 det_results <- list()
@@ -57,7 +58,7 @@ for (i in initial_pop_sizes) { # looping through each adult pop size
       deterministic_simulation(state, projection_matrix,24) # running the simulation for 120 time steps
   }
 
-
+#################################
 #### 4. Stochastic modelling ####
 stoch_results <- list() 
 
@@ -72,10 +73,20 @@ for (i in initial_pop_sizes) { # looping through each adult pop size
   }
 }
 
+###############################
+#### 5. Saving the results ####
+
+# Creating the data folder if it doesn't already exist
+if (!dir.exists("data")) {
+  dir.create("data")
+}
+
+# Saving the results to a .RDA file
+save(det_results, stoch_results,
+     file = "data/panelA_results.RDA")
+
+
 #### 5. Plotting
-
-library(ggplot2)
-
 p <- ggplot()
 
 # Deterministic lines
@@ -131,7 +142,7 @@ p +
   labs(
     x = "Time steps",
     y = "Population size (log scale)",
-    title = "Population dynamics"
+    title = "XXX"
   ) +
   theme_classic() +
   theme(legend.position = "right")
