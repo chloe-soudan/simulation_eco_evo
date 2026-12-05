@@ -1,14 +1,13 @@
-### !bin/Rscript
-## chloe.soudan26@imperial.ac.uk
-## Scientific computing and simulation for ecology and evolution
-## Part one - panel B
+# !/bin/usr/bin/env Rscript
+# chloe.soudan26@imperial.ac.uk
+# Script: part1_simulate_panelb.R
+# Descr: Stochastic simulation for panel B
+# Course: Scientific computing and simulation for ecology and evolution
 
-#####  SIMULATION ECO EVO: PART 1 - STOCHASTIC SIMULATION HPC (PANEL B)#####
-
+#############################
 #### 0. Workspace set up ####
 
 Sys.getenv("PBS_ARRAY_INDEX")
-
 
 # Checking the working directory
 getwd()
@@ -21,7 +20,10 @@ graphics.off()
 
 # Sourcing the demohraphic.r script to be able to use its functions
 source("demographic.R")
+# note: no folder path needed because this scripts and demographic.R 
+# are in the same directory on the HPC cluster
 
+#############################
 #### 1. Loading the data ####
 
 ## Growth Matrix 
@@ -48,12 +50,20 @@ clutch_distribution <- c(0.06,0.08,0.13,0.15,0.16,0.18,0.15,0.06,0.03)
 ## Reading in the job number from the cluster
 iter <- as.numeric(Sys.getenv("PBS_ARRAY_INDEX"))
 
-# Setting random seed according to job number
+##  Adding a check to ensure that each job uses a different random seed
+if (is.na(iter)) {
+  stop("PBS_ARRAY_INDEX is missing or invalid")
+}
+
+## Setting random seed according to job number
+
 set.seed(iter)
 
+##########################################
 #### 2. Initial adult population sizes ####
 initial_pop_sizes <- c(3, 10, 30, 100) #setting the four adult pop sizes we want to investigate
 
+##################################
 ##### 3. Stochastic modelling ####
 
 results <- list() # creating an empty list to store the results in 
