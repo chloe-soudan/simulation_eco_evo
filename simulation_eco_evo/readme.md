@@ -1111,3 +1111,47 @@ Broms, K.M., Hooten, M.B. and Fitzpatrick, R.M. (2015) “Accounting for imperfe
 
 ### AI Use 
 Similarly to yesterday, I provided my aims and workflow to AI, and asked it to help me adapt my existing code accordingly.
+
+## Diary entry 10: 07/12/2026 - 22:45
+
+### Revisiting part 1
+
+Here, I will revisit the Part 1 scripts, focusing on improving their organisation and naming, and ensuring that they can be run using source(). I will then start working on the stretch goal of Part 1.
+
+
+**Stretch goal**
+
+*Background* 
+
+So far, the model has incorporated demographic stochasticity. However, another important source of stochasticity in population ecology is environmental variation. Indeed, environmental conditions can influence processes such as survival, growth, and reproduction. For instance, unfavourable environmental conditions may cause food resources to be limited. When this happens, individuals' fitness decreases, leading to lower survival, growth, and reproductive success.
+
+*Implementation*
+
+Thus, I will incorporate environmental stochasticity into the model, alongside the demographic stochasticity that was already implemented.
+
+To do so, environmental conditions will be represented by an environmental multiplier. Here, I will set the default environmental standard deviation at 0.15, and the multiplier will be drawn from a lognormal distribution, ensuring that the multiplier is always positive. I will then use the multiplier to adjust the growth matrix and recruitment probability, representing the influence of environmental conditions.
+
+I will create a separate script (environmental.R) that will contain the functions required to introduce the environmental stochasticity:
+
+| Function | Purpose |
+|---|---|
+| `environmental_conditions()` | Generates a random environmental multiplier (from lognormal distribution), reflecting environmental conditions |
+| `environmental_growth()` | Adjusts the growth matrix according to environmental conditions, capping total growth probability at 1 |
+| `environmental_recruitment()` | Adjusts recruitment probability according to environmental conditions, also capping at 1 |
+| `environmental_stochastic_step()` | Simulates one time step incorporating both demographic and environmental stochasticity |
+| `environmental_stochastic_simulation()` | Runs the population simulation over multiple time steps. |
+
+I will then:
+- Source this script in part1_simulate_panela.R 
+- Duplicate the existing stochastic simulation function and modify one version to incorporate environmetnal stochasticity
+- Generate the population trajectories for the new model 
+- Update the plotting script so that I can compare the deterministic model, the demographic stochasticity model, and the demographic + environmental stochasticity model trajectories
+
+
+**Questions**
+
+- How many stochastic trajectories should I include for panel A?
+- Should I include environmental stochasiticty in panel B?
+
+### AI use: 
+For this part, I gave AI my existing functions for stochastic modelling, explained my reasoning and objectives, and worked through updating the functions and plotting to incorporate environmental stochasticity 
