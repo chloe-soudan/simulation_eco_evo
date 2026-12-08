@@ -472,14 +472,7 @@ write.csv(
 )
 
 # Save figure as PDF
-ggsave(
-    filename = file.path(
-        results_dir,
-        "part3_plot.pdf"
-    ),
-    plot = panel_hill,
-    width = 21,
-    height = 14.85,# Save figure as PDF
+
 ggsave(
     filename = file.path(
         results_dir,
@@ -492,10 +485,6 @@ ggsave(
     device = "pdf"
 )
 
-
-    units = "cm",
-    device = "pdf"
-)
 
 
 cat("\nPost-processing completed successfully.\n")
