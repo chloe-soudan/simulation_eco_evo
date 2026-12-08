@@ -373,55 +373,37 @@ hill_plot_df <- hill_summary %>%
 #### 8. Plotting Hill diversity #################
 ################################################
 
+y_max <- ceiling(
+    max(
+        hill_plot_df$Mean + hill_plot_df$SE,
+        na.rm = TRUE
+    ) * 1.15
+)
+
 panel_hill <- ggplot(
-
     hill_plot_df,
-
     aes(
         x = switching,
         y = Mean,
         fill = treatment
     )
-
 ) +
-
-    # Bar plots
 
     geom_col(
         position = position_dodge(width = 0.8),
         width = 0.7
     ) +
 
-    # Numerical values above bars
-
-    geom_text(
-        aes(
-            label = label
-        ),
-        position = position_dodge(width = 0.8),
-        vjust = -0.6,
-        size = 3.8,
-        lineheight = 1.1
-    ) +
-
-    # Standard error bars
-
     geom_errorbar(
-
         aes(
             ymin = pmax(0, Mean - SE),
             ymax = Mean + SE
         ),
-
         position = position_dodge(width = 0.8),
-
         width = 0.2
     ) +
 
-    # Predation colours
-
     scale_fill_manual(
-
         values = c(
             "Control" = "#8C9DAA",
             "Intermediate" = "#79B7B0",
@@ -429,57 +411,33 @@ panel_hill <- ggplot(
         )
     ) +
 
-    # Three panels, one for each Hill number
-
     facet_wrap(
         ~ Hill_number,
         nrow = 1,
-        scales = "free_y"
+        scales = "fixed"
     ) +
 
     scale_y_continuous(
-        expand = expansion(mult = c(0, 0.25))
+        limits = c(0, y_max),
+        breaks = scales::pretty_breaks(n = 6),
+        expand = expansion(mult = c(0, 0.02))
     ) +
 
-    # Labels
-
     labs(
-
         x = "Prey-switching strength",
-
         y = "Effective number of species",
-
-        fill = "Predation treatment",
-
-        title = "Effects of predation and prey switching on Hill diversity"
+        fill = "Predation treatment"
     ) +
 
     theme_classic(base_size = 12) +
 
     theme(
-
-        plot.title = element_text(
-            face = "bold",
-            size = 13
-        ),
-
-        strip.text = element_text(
-            face = "bold"
-        ),
-
-        axis.title = element_text(
-            size = 12
-        ),
-
-        axis.text = element_text(
-            size = 11
-        ),
-
+        strip.text = element_text(face = "bold"),
+        axis.title = element_text(size = 12),
+        axis.text = element_text(size = 11),
         legend.position = "bottom",
-
         panel.grid = element_blank()
     )
-
 
 print(panel_hill)
 
@@ -487,6 +445,14 @@ print(panel_hill)
 ################################################
 #### 9. Saving results and figures ############
 ################################################
+
+results_dir <- "results"
+
+dir.create(
+    results_dir,
+    showWarnings = FALSE,
+    recursive = TRUE
+)
 
 # Save Hill diversity summary
 
@@ -505,23 +471,30 @@ write.csv(
     row.names = FALSE
 )
 
-
-# Save figure
-
+# Save figure as PDF
 ggsave(
-
     filename = file.path(
         results_dir,
-        "hill_diversity_plot.png"
+        "part3_plot.pdf"
     ),
-
     plot = panel_hill,
+    width = 21,
+    height = 14.85,# Save figure as PDF
+ggsave(
+    filename = file.path(
+        results_dir,
+        "part3_plot.pdf"
+    ),
+    plot = panel_hill,
+    width = 21,
+    height = 14.85,
+    units = "cm",
+    device = "pdf"
+)
 
-    width = 11,
 
-    height = 5,
-
-    dpi = 300
+    units = "cm",
+    device = "pdf"
 )
 
 
