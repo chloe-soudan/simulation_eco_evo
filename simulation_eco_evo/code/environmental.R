@@ -2,7 +2,7 @@
 # chloe.soudan26@imperial.ac.uk
 # Script: environmental.R
 # Descr: Functions to simulate both demographic and environmental stochasticity in population growth rate
-# Course: Scientific computing and simulati
+# Course: Scientific computing and simulation for ecology and evolution
 
 #########################################################################
 #### 1. Generating environmental variation in population growth rate ####
