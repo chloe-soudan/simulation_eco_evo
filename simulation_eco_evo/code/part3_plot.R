@@ -1,7 +1,7 @@
 # !/usr/bin/env Rscript
 # chloe.soudan26@imperial.ac.uk
 # Script: part3_plot.R
-# Descr: Calculating and lotting the results of the simulations
+# Descr: Plotting the results of the simulations
 # December 2026
 
 ############################
