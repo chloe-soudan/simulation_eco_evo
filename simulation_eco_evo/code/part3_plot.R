@@ -19,7 +19,7 @@ library(dplyr)
 ################################################
 #### 1. Loading HPC simulation results #########
 ################################################
-results_dir <- "data"
+results_dir <- "data/simulation_results_hpc"
 
 result_files <- list.files(
     results_dir,
@@ -94,12 +94,21 @@ for (file in result_files) {
 
 }
 
-# Check loaded results
+# Check number of loaded replicates
+if (length(result_files) == 1000) {
+  cat("SUCCESS: Exactly 1000 replicates loaded.\n")
+} else {
+  cat("ERROR: Expected 1000 replicates, but found",
+      length(result_files), "\n")
+}
 
-cat("Loaded replicates:", length(result_files), "\n")
-
-cat("Treatment combinations:", length(hill_results), "\n")
-
+# Check number of treatment combinations
+if (length(hill_results) == 9000) {
+  cat("SUCCESS: Exactly 9000 treatment combinations loaded.\n")
+} else {
+  cat("ERROR: Expected 9000 treatment combinations, but found",
+      length(hill_results), "\n")
+}
 
 ################################################
 #### 2. Combining Hill diversity results #######
@@ -121,7 +130,6 @@ hill_df <- bind_rows(
         ),
         sep = "_"
     )
-
 
 ################################################
 #### 3. Temporal averages per replicate ########
@@ -432,12 +440,44 @@ panel_hill <- ggplot(
     theme_classic(base_size = 12) +
 
     theme(
-        strip.text = element_text(face = "bold"),
+        strip.text = element_text(face = "bold", size = 12),
         axis.title = element_text(size = 12),
-        axis.text = element_text(size = 11),
+        axis.title.x = element_text(
+            size = 12,
+            margin = margin(t = 5)
+        ),
+        axis.text = element_text(size = 12),
+
+        plot.margin = margin(t = 5, r = 15, b = 5, l = 5),
+
         legend.position = "bottom",
+        legend.direction = "horizontal",
+        legend.title = element_text(size = 12),
+        legend.text = element_text(size = 12),
+        legend.key.height = unit(0.5, "cm"),
+        legend.key.width = unit(0.8, "cm"),
+        legend.spacing.y = unit(2, "pt"),
+
+        legend.background = element_rect(
+            fill = "white",
+            colour = NA
+        ),
+
+        legend.key = element_blank(),
+
+        axis.text.x = element_text(
+            size = 11,
+            margin = margin(t = 5)
+        ),
+
+        axis.text.y = element_text(
+            size = 12,
+            margin = margin(r = 5)
+        ),
+
         panel.grid = element_blank()
     )
+
 
 print(panel_hill)
 
@@ -454,25 +494,6 @@ dir.create(
     recursive = TRUE
 )
 
-# Save Hill diversity summary
-
-write.csv(
-    hill_summary,
-    file.path(results_dir, "hill_diversity_summary.csv"),
-    row.names = FALSE
-)
-
-
-# Save formatted table
-
-write.csv(
-    hill_table,
-    file.path(results_dir, "hill_diversity_table.csv"),
-    row.names = FALSE
-)
-
-# Save figure as PDF
-
 ggsave(
     filename = file.path(
         results_dir,
@@ -482,9 +503,5 @@ ggsave(
     width = 21,
     height = 14.85,
     units = "cm",
-    device = "pdf"
+    device = grDevices::cairo_pdf
 )
-
-
-
-cat("\nPost-processing completed successfully.\n")
