@@ -16,8 +16,7 @@ module load R/4.4.1-gfbf-2023b
 
 echo "R is about to run"
 
-R --vanilla < $HOME/part1_panelb.R
+R --vanilla < $HOME/part1_simulate_panelb.R 
 
 echo "R has finished running"
 
-mv part1b_simulation_results*.RDA $HOME/
