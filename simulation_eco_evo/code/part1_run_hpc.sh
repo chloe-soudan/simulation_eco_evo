@@ -20,7 +20,4 @@ R --vanilla < $HOME/part1_panelb.R
 
 echo "R has finished running"
 
-
-mv pstoch_sim120_hpc_iter* $HOME
-
-
+mv part1b_simulation_results*.RDA $HOME/
