@@ -1,5 +1,189 @@
  
-#### SIMULATION ECO EVO  ###
+#### SIMULATION ECO EVO  #### Part 1 – Population dynamics and extinction probability
+# Part 1 – Population dynamics and extinction probability
+
+## Project overview
+
+Part 1 investigates how demographic and environmental stochasticity affect population dynamics and extinction probability. It compares deterministic and stochastic population models using different initial population sizes.
+
+The analysis consists of:
+
+- **Panel A:** Population trajectories over 24 time steps under deterministic conditions, demographic stochasticity, and combined demographic and environmental stochasticity.
+- **Panel B:** Probability of extinction within 120 time steps across four initial population sizes (3, 10, 30 and 100 adults), under demographic stochasticity and combined demographic and environmental stochasticity.
+
+The simulations are performed in R, with high-performance computing (HPC) used to run the large number of stochastic simulations required for Panel B.
+
+## Software and packages
+
+The project requires:
+
+- R (version 4.4.1 or later)
+- `ggplot2`
+- `dplyr`
+- `patchwork`
+- `stringr`
+
+## Project structure
+
+| Directory | Contents |
+|---|---|
+| `code/` | R scripts, model functions, testing script and HPC submission script |
+| `data/` | Saved simulation results |
+| `data/part1b_simulation_results/` | Results from the 20 HPC jobs |
+| `results/` | Final figures and HPC output files |
+
+## Scripts
+
+All R scripts should be run from the project root directory.
+
+| Script | Description | Input files | Output files | How to run |
+|---|---|---|---|---|
+| `demographic.R` | Contains functions for deterministic and demographic stochastic population simulations. | None (functions are sourced by other scripts). | None. | Sourced automatically by other scripts. |
+| `environmental.R` | Contains functions for generating environmental variation, adjusting survival and recruitment probabilities, and simulating population dynamics with both demographic and environmental stochasticity. | None (functions are sourced by other scripts). | None. | Sourced automatically by other scripts. |
+| `part1_test_environmental.R` | Tests the functions defined in `environmental.R`, including environmental variation generation, adjustments to growth and recruitment probabilities, and environmental stochastic population simulations. Checks that the functions produce valid outputs. | `demographic.R`, `environmental.R` | Test results printed in the R console. | `source("code/part1_test_environmental.R")` |
+| `part1_simulate_panela.R` | Runs deterministic, demographic stochastic and combined demographic and environmental stochastic simulations over 24 time steps, for initial population sizes of 10 and 100 adults. Runs five stochastic simulations per population size and model type. | `demographic.R`, `environmental.R` | `data/part1a_simulation_results.RDA` | `source("code/part1_simulate_panela.R")` |
+| `part1_simulate_panelb.R` | Runs 40 demographic stochastic and 40 combined demographic and environmental stochastic simulations for each of four initial population sizes (3, 10, 30 and 100 adults), over 120 time steps. Designed to run as an HPC job. | `demographic.R`, `environmental.R` | One `.RDA` file per HPC job. | Submitted through `part1_run_hpc.sh` on the HPC cluster. |
+| `part1_run_hpc.sh` | Submits and manages the HPC simulations using a PBS job array consisting of 20 jobs. Each job runs `part1_simulate_panelb.R` with a different random seed. | `part1_simulate_panelb.R`, `demographic.R`, `environmental.R` | 20 simulation result files. | `qsub code/part1_run_hpc.sh` |
+| `part1_plot.R` | Processes the simulation results, calculates extinction probabilities and their standard errors, generates both figure panels, combines them and saves the final figure. | `data/part1a_simulation_results.RDA`, 20 HPC result files in `data/part1b_simulation_results/` | `results/part1_plot.png` | `source("code/part1_plot.R")` |
+
+## Input data
+
+Population model parameters:
+
+| Input | Description |
+|---|---|
+| Growth matrix | Describes survival and transitions between the four age/stage classes. |
+| Reproduction matrix | Describes reproductive output, with reproduction occurring in the oldest age/stage class. |
+| Clutch distribution | Probability distribution of clutch sizes. |
+| Initial population sizes | 10 and 100 adults for Panel A; 3, 10, 30 and 100 adults for Panel B. |
+| Environmental standard deviation | Set to 0.15 for simulations incorporating environmental stochasticity. |
+
+Note: Model parameters are defined within the R scripts. No external input data files are required to run the initial simulations.
+
+## Simulation workflow
+
+1. Run `part1_test_environmental.R` to check that the environmental stochasticity functions work as expected.
+2. Run `part1_simulate_panela.R` to generate the population trajectories for Panel A.
+3. Submit `part1_run_hpc.sh` to the HPC cluster to run the stochastic simulations for Panel B.
+4. Retrieve the 20 resulting `.RDA` files from the HPC cluster using SFTP and SSH.
+5. Extract the simulation results into `data/part1b_simulation_results/`.
+6. Run `part1_plot.R` from the project root to calculate extinction probabilities and generate the final two-panel figure.
+
+## Retrieving HPC simulation results
+
+The Panel B simulations were run on the HPC cluster using a PBS job array. Once all jobs had finished, the simulation results were retrieved and transferred to the local project directory using SFTP and SSH.
+
+### 1. Retrieving HPC job output using SFTP
+
+```bash
+# Navigate to the HPC results directory
+cd results
+
+# Download the HPC job output file
+get panelb.0142026.10
+```
+
+### 2. Compressing simulation results using SSH
+
+```bash
+# Compress all simulation result files into one archive
+tar -czvf part1b_simulation_results.tar.gz part1b_simulation_results*.RDA
+```
+
+### 3. Downloading the compressed results using SFTP
+
+```bash
+# Navigate to the local project data directory
+cd data
+
+# Download the compressed archive from the HPC cluster
+get part1b_simulation_results.tar.gz
+```
+
+*Note*: a similar workflow was used to retrieve .o files from the HPC cluster onto the local computer
+
+## Results
+
+The final figure is saved as:
+
+`results/part1_plot.png`
+
+The figure contains:
+
+- **Panel A:** Population trajectories under deterministic conditions, demographic stochasticity, and combined demographic and environmental stochasticity.
+- **Panel B:** Estimated extinction probabilities across initial population sizes, with error bars representing ±1 standard error based on 800 simulations per initial population size and model type.
+
+# Part 3 – Effects of predation on community diversity
+
+## Overview
+
+Part 3 investigates how predation pressure and prey-switching strength affect species diversity in a neutral ecological community.
+
+Predation is introduced as an additional source of mortality into the neutral model developed in Part 2. The simulations investigate three levels of predation pressure (Control, Intermediate and High) and three levels of prey-switching strength (Random, Intermediate and Strong).
+
+Community diversity is assessed using Hill numbers:
+- **q = 0:** Species richness.
+- **q = 1:** Exponential Shannon diversity.
+- **q = 2:** Inverse Simpson diversity.
+
+## Scripts
+
+| Script | Description |
+|---|---|
+| `part3_simulate_results.R` | Runs the simulations, including metacommunity generation, predation and immigration. Calculates burn-in and Hill diversity. |
+| `part3_run_hpc.sh` | Submits the simulation jobs to the HPC cluster using a PBS job array. |
+| `part3_plot.R` | Processes simulation results, calculates summary statistics, generates tables and plots Hill diversity across treatments. |
+
+## Running the simulations
+
+Submit the HPC job array using:
+
+```bash
+qsub part3_run_hpc.sh
+```
+
+
+
+In ssh
+``` tar -cvf simulation_results_hpc.tar *simulation_results_hpc*
+```
+then connect to sftp 
+cd to folder with results simulation_results
+
+navigate t data in lcd data (local computer)
+```
+get simulation_results_hpc.tar
+```
+
+[cms26@login-b ~]$ ls *.o133311* | sort | head -3 > filelist.txt
+[cms26@login-b ~]$ cat filelist.txt
+predator_prey.o133311.1
+predator_prey.o133311.10
+predator_prey.o133311.100
+[cms26@login-b ~]$ tar -cvf predator_prey_133311.tar -T filelist.txt
+predator_prey.o133311.1
+predator_prey.o133311.10
+predator_prey.o133311.100
+[cms26@login-b ~]$ tar -tf predator_prey_133311.tar | wc -l
+3
+## Results
+
+Simulation results are saved as individual `.RData` files in `~/simulation_results/`.
+
+The plotting script generates:
+- Hill diversity summary statistics across treatments.
+- Formatted diversity summary tables.
+- A plot comparing Hill diversity across predation and prey-switching treatments.
+
+## Requirements
+
+- R version 4.4.1
+- `tidyverse`
+- `ggplot2`
+- `patchwork`
+- `dplyr`
+- `scales`
+
 
 ## Part 1 
 
@@ -1155,3 +1339,73 @@ I will then:
 
 ### AI use: 
 For this part, I gave AI my existing functions for stochastic modelling, explained my reasoning and objectives, and worked through updating the functions and plotting to incorporate environmental stochasticity 
+
+
+## Diary entry 11: 09/12/2026 
+
+Today, I will focus on incorporating environmental stochasticity into panel B of part 1, writing up my results, and polishing my plots.
+
+### Part 3
+
+#### Flowchart
+
+I created a flowchart of my model and workflow for Part 3 in Markdown. 
+
+```mermaid
+flowchart TD
+    A["Lotka–Volterra model"]
+    --> B["Estimate equilibrium prey size (J)<br/>and predation probability"]
+
+    C["Neutral metacommunity"]
+    --> D["Fixed regional species pool"]
+
+    B --> E["Neutral local community model"]
+    D --> E
+
+    E --> F["Predation pressure<br/>Control / Intermediate / High"]
+    F --> G["Prey switching<br/>Random / Intermediate / Strong"]
+    G --> H["Time steps"]
+
+    H --> I
+
+    subgraph Dynamics["Community dynamics"]
+        direction LR
+        I["Background mortality"]
+        --> J["Additional predation mortality<br/>Depending on predation pressure"]
+        --> K["Prey selection<br/>Based on switching strength"]
+        --> L["Replacement<br/>Immigration or reproduction"]
+    end
+
+    L --> H
+    H --> M["HPC simulations<br/>100 jobs × 10 replicates<br/>9 treatments per replicate<br/>22,000 generations"]
+    M --> N["Exclude burn-in period"]
+    N --> O["Hill numbers (every 10 generations)"]
+    O --> P["Compare diversity across<br/>predation and switching treatments"]
+```
+I then create a script ```part3_flowchart.R``` that uses base R to recreate this flowchart and save it as a PNG file. 
+
+#### Plot
+I also polished the final plot (```part3_plot.R```) by adjusting text font sizes, spacing, and the colour scheme (set it to be colour-blind friendly). 
+
+### Part 1
+
+#### Environmnetal stochasticity 
+
+I added environmental stochasticity to Panel B simulations by incorporating it into the simulation script (```part1_simulate_panelb.R```), in a similar way as in ```part1_simulate_panela.R```. I then updated the script to simulate demographic stochasticity as well as combined demographic and environmental stochasticity. I then submitted the simulation script to the HPC cluster.
+
+By adjusting the panel B part of the plotting script (```part1_plot.R```), I calculated the mean extinction probabilities and SEs for the new simulations, as well as the previous ones (just demographic stochasticity), plotted them, and compared extinction probabilities under the different stochasticity conditions.
+
+As expected, adding environmental stochasticity increases extinction risk in smaller populations.
+
+
+#### Environmental stocahsticity function testing
+
+With the help of AI, I created a testing script for the functions defined in ```environmental.R```. Here, I tested 
+- environmental multipliers 
+- adjustment of the growth matrix 
+- adjustment of recruitment probabilities
+- combination of demographic and environmetnal stochasticity
+- simulation of environmental stochasitcity under normal and extreme parameters and conditions
+
+### AI Use
+Here, I asked AI to help incorporate environmental stochasticity in the Panel B scripts in a similar way as for the Panel A scripts. I also asked it to adapt my functions, according to my needs. Lastly, I asked it to help me create a test script for the ```environmental.R``` functions.
