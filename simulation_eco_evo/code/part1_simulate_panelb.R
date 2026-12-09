@@ -20,6 +20,10 @@ graphics.off()
 
 # Sourcing the demohraphic.r script to be able to use its functions
 source("demographic.R")
+
+#  Sourcing the environmental.r script to be able to use its functions
+source("environmental.R")
+
 # note: no folder path needed because this scripts and demographic.R 
 # are in the same directory on the HPC cluster
 
@@ -63,21 +67,20 @@ set.seed(iter)
 #### 2. Initial adult population sizes ####
 initial_pop_sizes <- c(3, 10, 30, 100) #setting the four adult pop sizes we want to investigate
 
-##################################
-##### 3. Stochastic modelling ####
+##############################################################
+##### 3. Stochastic modelling - demographic stochasticity ####
 
-results <- list() # creating an empty list to store the results in 
+demographic_results <- list() # creating an empty list to store the results in 
 
 for (i in initial_pop_sizes) { # looping through each adult pop size
   state <- c(0,0,0,i) 
-  results[[as.character(i)]] <- list() # creating a list for each adult pop size
+  demographic_results[[as.character(i)]] <- list() # creating a list for each adult pop size
 for (j in 1:40) { # running 40 simulations
-  results[[as.character(i)]] [[j]] <- # assigning the results for each simulation
+  demographic_results[[as.character(i)]] [[j]] <- # assigning the results for each simulation
     stochastic_simulation(state, growth_matrix,reproduction_matrix,
                           clutch_distribution,120) # running the simulation for 120 time steps
   }
 }
-
 
 # Expected outputs: a recruitment probability value stored as 'recruitment_probability'
 
@@ -85,14 +88,31 @@ for (j in 1:40) { # running 40 simulations
 # code used when testing code  (storing resuls in sandbox directiory of project root)
 #filename <- paste0("sandbox/stoch_sim120_hpc_iter", iter, ".RDA")
 
-#### 4. Saving results ####
+
+##############################################################################
+#### 4. Stochastic modelling - demographic and environmental stochasticity ####
+
+environmental_results <- list() # creating an empty list to store the results in 
+
+for (i in initial_pop_sizes) { # looping through each adult pop size
+  state <- c(0,0,0,i) 
+  environmental_results[[as.character(i)]] <- list() # creating a list for each adult pop size
+for (j in 1:40) { # running 40 simulations
+  environmental_results[[as.character(i)]] [[j]] <- # assigning the results for each simulation
+    environmental_stochastic_simulation(state, growth_matrix,reproduction_matrix,
+                          clutch_distribution,120, environmental_sd = 0.15) # running the simulation for 120 time steps
+  }
+}
+
+############################
+#### 5. Saving results ####
 
 
 ## Saving results in cluster home directory and creating file name using cluster job number
 filename <- file.path(
   Sys.getenv("HOME"),
-  paste0("stoch_sim120_hpc_iter", iter, ".RDA"))
+  paste0("part1b_simulation_results", iter, ".RDA"))
 
 ## Save results
-save(results, file = filename)
+save(demographic_results, environmental_results, file = filename)
 
