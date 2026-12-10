@@ -21,19 +21,6 @@ library(ggplot2)
 library(patchwork)
 
 
-cat("\n--- BEFORE LOADING ---\n")
-print(ls())
-
-load("data/panela_results.RDA")
-
-cat("\n--- AFTER LOADING ---\n")
-print(ls())
-
-cat("\n--- CHECKING RESULTS ---\n")
-print(exists("demographic_results"))
-
-
-
 ##############################
 #### 1. Loading the data ####
 
