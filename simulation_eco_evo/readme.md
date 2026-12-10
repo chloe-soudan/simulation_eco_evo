@@ -4,6 +4,8 @@
 December 2026  
 Chloe Soudan, chloe.soudan26@imperial.ac.uk
 
+Final results: ```results/results_chloe_soudan.pdf```
+
 # Part 1 – Population dynamics and extinction probability
 
 ## Project overview
