@@ -1,7 +1,7 @@
 # !/usr/bin/env Rscript
 # chloe.soudan26@imperial.ac.uk
 # Script: part2.R
-# Descr:
+# Descr: Simulating species richness and species abundance distribution under neutral model 
 # November 2026
 
 script_start_time <- proc.time()[["elapsed"]]
