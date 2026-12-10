@@ -1,4 +1,4 @@
-# !/usr/bin/env Rscript
+#!/usr/bin/env Rscript
 # chloe.soudan26@imperial.ac.uk
 # Script: part2.R
 # Descr: Simulating species richness and species abundance distribution under neutral model 
