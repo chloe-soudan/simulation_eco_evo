@@ -75,13 +75,14 @@ sim_one_generation <- function(community, ancestral_id, nu) {
     for (i in seq_len(steps)) {
 
         # Randomly select the individual that will die
-        dead <- sample(1:n, 1)
+        dead <- sample.int(n, 1)
 
         # Determine species ID of dead individual
         dead_species <- community[dead]
 
         # Determine parent of the replacement
-        parent <- sample(setdiff(1:n, dead), 1)
+        parent <- sample.int(n - 1L, 1)
+        parent <- parent + (parent >= dead)
 
         # Determine whether speciation occurs
         if (runif(1) < nu) {
@@ -340,28 +341,21 @@ panela <- ggplot(
 ###############################################################
 
 ## community_to_octave() function
-# Descr:  Function that takes community vector and transforms it to species abundance octave vector
+# Descr: Transforms a community vector into species abundance octave counts
 community_to_octave <- function(community) {
 
-  # Counting how many individuals there are for each species ID
+  # Count individuals for each species ID
   abundance <- as.numeric(table(community))
 
-
-  # Determining the number of octaves
+  # Determine the number of octaves needed
   max_octave <- floor(log2(max(abundance))) + 1
-
-  # Creating an empty vector to store the octave counts
   octaves <- numeric(max_octave)
 
-  # Calculating the number of species in each octave
-
-  for (n in 1:max_octave) {
-
-    # Count the amount of species whose abundance falls within the octave rANGE
-    octaves[n] <- sum(abundance >= 2^(n-1) & abundance < 2^n)
+  # Count species whose abundance falls within each octave
+  for (n in seq_len(max_octave)) {
+    octaves[n] <- sum(abundance >= 2^(n - 1) & abundance < 2^n)
   }
 
-  # Return the octave vector
   return(octaves)
 }
 
@@ -398,7 +392,7 @@ cat("Shared burn-in (maximum across conditions):", burn_in, "generations\n")
 
 ## 7.1 average_octaves() function
 # Descr: Function that takes a community vector and calculates the average
-# SAD over a specified number (sampling_duration) of generations after a burn-in period
+# octave distribution after the burn-in period
 
 sampling_duration <- LT - burn_in
 
@@ -409,55 +403,48 @@ average_octaves <- function(communities, burn_in, sampling_duration) {
         (burn_in + 2):(burn_in + sampling_duration + 1)
     ]
 
-    ## Convert each community into abundance octaves
+    ## Convert each sampled community to octave counts
     octave_results <- lapply(
         sampled_communities,
         community_to_octave
     )
 
-    ## Determine maximum number of octaves
+    ## Determine maximum number of octaves across sampled communities
     max_octaves <- max(lengths(octave_results))
 
-    ## Create matrix to store octave distributions
+    ## Store octave distributions, padding missing octaves with zero
     octave_matrix <- matrix(
         0,
         nrow = sampling_duration,
         ncol = max_octaves
     )
 
-    ## Store octave distributions
     for (i in 1:sampling_duration) {
-
         octave_matrix[i, seq_along(octave_results[[i]])] <-
             octave_results[[i]]
     }
 
-    ## Calculate mean abundance
+    ## Calculate mean and standard deviation in species counts per octave
     mean_octaves <- colMeans(octave_matrix)
-
-    ## Calculate standard deviation
     sd_octaves <- apply(octave_matrix, 2, sd)
 
-    ## Save results in dataframe
-    octave_distr_results <- data.frame(
-    Octave = 1:max_octaves,
-    Abundance_Range = sapply(1:max_octaves, function(n) {
-        if (n == 1) {
-            "1"
-        } else {
-            paste0(2^(n-1), "-", 2^n - 1)
-        }
-    }),
-    Mean_Abundance = mean_octaves,
-    SD_Abundance = sd_octaves
-)
-
-    return(octave_distr_results)
+    return(data.frame(
+        Octave = seq_len(max_octaves),
+        Abundance_Range = vapply(seq_len(max_octaves), function(n) {
+            if (n == 1L) {
+                "1"
+            } else {
+                paste0(2^(n - 1), "-", 2^n - 1)
+            }
+        }, character(1)),
+        Mean_Abundance = mean_octaves,
+        SD_Abundance = sd_octaves
+    ))
 }
 
 
 
-## 7.2 Looping through initial conditions to calculate average species abundance distribution at dynamic equilibrium
+## 7.2 Calculate average octave distribution at dynamic equilibrium
 octave_results <- list()
 
 for (condition in names(initial_conditions)) {
@@ -473,7 +460,7 @@ for (condition in names(initial_conditions)) {
 #### 8. Plotting SAD at dynamic equilibrium ####
 ################################################
 
-## 8.1 Combining the results into a single data frame for plotting
+## 8.1 Combine the octave distributions for plotting
 octave_distr_df <- bind_rows(
     lapply(names(octave_results), function(condition) {
         octave_results[[condition]] %>%
@@ -486,10 +473,7 @@ octave_distr_df <- bind_rows(
 panelb <- ggplot(
     octave_distr_df,
     aes(
-    x = factor(
-    Abundance_Range,
-    levels = unique(Abundance_Range)
-    ),
+    x = factor(Abundance_Range, levels = unique(Abundance_Range)),
     y = Mean_Abundance,
     fill = Initial_Condition)) +
 
@@ -526,8 +510,6 @@ panelb <- ggplot(
     scale_y_continuous(
     expand = expansion(mult = c(0, 0.05))
     ) +
-
-
     ## Labels
 
     labs(
@@ -624,7 +606,7 @@ print(panela)
 panelb <- ggplot(
     octave_distr_df,
     aes(
-    x = factor(Octave),
+    x = factor(Abundance_Range, levels = unique(Abundance_Range)),
     y = Mean_Abundance,
     fill = Initial_Condition)) +
 
@@ -661,12 +643,10 @@ panelb <- ggplot(
     scale_y_continuous(
     expand = expansion(mult = c(0, 0.05))
     ) +
-
-
     ## Labels
 
     labs(
-        x = "Abundance octave",
+        x = "Species abundance (individuals)",
         y = "Mean number of species",
         title = "B. Average species abundance distribution under different initial conditions",
         fill = NULL
