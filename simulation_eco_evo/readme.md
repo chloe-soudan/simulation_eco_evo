@@ -1,5 +1,9 @@
  
-#### SIMULATION ECO EVO  #### Part 1 – Population dynamics and extinction probability
+# Scientific computing & simulation for ecology & evolution 
+
+December 2026  
+Chloe Soudan, chloe.soudan26@imperial.ac.uk
+
 # Part 1 – Population dynamics and extinction probability
 
 ## Project overview
@@ -28,9 +32,9 @@ The project requires:
 | Directory | Contents |
 |---|---|
 | `code/` | R scripts, model functions, testing script and HPC submission script |
-| `data/` | Saved simulation results |
-| `data/part1b_simulation_results/` | Results from the 20 HPC jobs |
-| `results/` | Final figures and HPC output files |
+| `data/` | Saved simulation results needed for panel A and B, including the HPC `.RDA` files |
+| `data/part1b_simulation_results/` | `.RDA` simulation results from the 20 HPC jobs |
+| `results/` | Final figures and HPC `.o` output files |
 
 ## Scripts
 
@@ -40,11 +44,11 @@ All R scripts should be run from the project root directory.
 |---|---|---|---|---|
 | `demographic.R` | Contains functions for deterministic and demographic stochastic population simulations. | None (functions are sourced by other scripts). | None. | Sourced automatically by other scripts. |
 | `environmental.R` | Contains functions for generating environmental variation, adjusting survival and recruitment probabilities, and simulating population dynamics with both demographic and environmental stochasticity. | None (functions are sourced by other scripts). | None. | Sourced automatically by other scripts. |
-| `part1_test_environmental.R` | Tests the functions defined in `environmental.R`, including environmental variation generation, adjustments to growth and recruitment probabilities, and environmental stochastic population simulations. Checks that the functions produce valid outputs. | `demographic.R`, `environmental.R` | Test results printed in the R console. | `source("code/part1_test_environmental.R")` |
+| `part1_test_environmental.R` | Tests the functions defined in `environmental.R` | `demographic.R`, `environmental.R` | Test results printed in the R console. | `source("code/part1_test_environmental.R")` |
 | `part1_simulate_panela.R` | Runs deterministic, demographic stochastic and combined demographic and environmental stochastic simulations over 24 time steps, for initial population sizes of 10 and 100 adults. Runs five stochastic simulations per population size and model type. | `demographic.R`, `environmental.R` | `data/part1a_simulation_results.RDA` | `source("code/part1_simulate_panela.R")` |
-| `part1_simulate_panelb.R` | Runs 40 demographic stochastic and 40 combined demographic and environmental stochastic simulations for each of four initial population sizes (3, 10, 30 and 100 adults), over 120 time steps. Designed to run as an HPC job. | `demographic.R`, `environmental.R` | One `.RDA` file per HPC job. | Submitted through `part1_run_hpc.sh` on the HPC cluster. |
-| `part1_run_hpc.sh` | Submits and manages the HPC simulations using a PBS job array consisting of 20 jobs. Each job runs `part1_simulate_panelb.R` with a different random seed. | `part1_simulate_panelb.R`, `demographic.R`, `environmental.R` | 20 simulation result files. | `qsub code/part1_run_hpc.sh` |
-| `part1_plot.R` | Processes the simulation results, calculates extinction probabilities and their standard errors, generates both figure panels, combines them and saves the final figure. | `data/part1a_simulation_results.RDA`, 20 HPC result files in `data/part1b_simulation_results/` | `results/part1_plot.png` | `source("code/part1_plot.R")` |
+| `part1_simulate_panelb.R` | Runs 40 demographic stochastic and 40 combined demographic and environmental stochastic simulations for each of four initial population sizes (3, 10, 30 and 100 adults), over 120 time steps. Designed to run as an HPC job. | `demographic.R`, `environmental.R` | One `.RDA` simulation result file per HPC job, stored locally in `data/part1b_simulation_results/` after retrieval. | Submitted through `part1_run_hpc.sh` on the HPC cluster. |
+| `part1_run_hpc.sh` | Submits and manages the HPC simulations using a PBS job array consisting of 20 jobs. Each job runs `part1_simulate_panelb.R` with a different random seed. | `part1_simulate_panelb.R`, `demographic.R`, `environmental.R` | HPC `.o` output files, stored locally in `results/`, and 20 `.RDA` simulation result files, stored in `data/part1b_simulation_results/` after retrieval. | `qsub code/part1_run_hpc.sh` |
+| `part1_plot.R` | Processes the simulation results, calculates extinction probabilities and their standard errors, generates both figure panels, combines them and saves the final figure. | `data/part1a_simulation_results.RDA`, 20 HPC result files in `data/part1b_simulation_results/` | `results/part1_plot.png`,`results/part1_plot.pdf`| `source("code/part1_plot.R")` |
 
 ## Input data
 
@@ -60,47 +64,70 @@ Population model parameters:
 
 Note: Model parameters are defined within the R scripts. No external input data files are required to run the initial simulations.
 
+## Reasoning for calculating extinction probabilities
+
+I treated the 20 HPC jobs as computational batches, not as 20 independent replicates. For each initial population size and stochasticity model, I combined the outcomes from all 800 simulations (20 jobs × 40 simulations). Each simulation records whether extinction occurred; the mean of these binary outcomes gives the extinction probability, and the standard error across the 800 outcomes represents uncertainty in that estimate.
+
+## Stretch goal
+
+So far, the model had incorporated demographic stochasticity. I added environmental stochasticity because environmental conditions can also influence survival, growth and reproduction. For instance, unfavourable conditions may cause food resources to be limited. When this happens, individuals' fitness decreases, leading to lower survival, growth and reproductive success.
+
+I represented environmental conditions with a multiplier drawn from a lognormal distribution, so that the multiplier is always positive. I used it to adjust the growth matrix and recruitment probability, with both probabilities capped at 1, and set the environmental standard deviation to 0.15. I included environmental stochasticity alongside demographic stochasticity so I could compare the demographic-only model with the model that has both sources of stochasticity. I extended this comparison to the Panel B simulations to see how environmental stochasticity affected extinction risk across initial population sizes.
+
 ## Simulation workflow
 
-1. Run `part1_test_environmental.R` to check that the environmental stochasticity functions work as expected.
-2. Run `part1_simulate_panela.R` to generate the population trajectories for Panel A.
-3. Submit `part1_run_hpc.sh` to the HPC cluster to run the stochastic simulations for Panel B.
-4. Retrieve the 20 resulting `.RDA` files from the HPC cluster using SFTP and SSH.
-5. Extract the simulation results into `data/part1b_simulation_results/`.
-6. Run `part1_plot.R` from the project root to calculate extinction probabilities and generate the final two-panel figure.
+1. I ran `part1_test_environmental.R` to check that the environmental stochasticity functions worked as expected.
+2. I ran `part1_simulate_panela.R` to generate the population trajectories for Panel A.
+3. I uploaded `part1_run_hpc.sh`, `demographic.R`, `environmental.R`, and `part1_simulate_panelb.R` to the HPC cluster using SFTP.
+4. I submitted `part1_run_hpc.sh` on the HPC cluster to run the stochastic simulations for Panel B.
+5. I retrieved the HPC `.o` output files into `results/` and the 20 `.RDA` simulation result files from the HPC cluster using SFTP and SSH.
+6. I extracted the `.RDA` simulation results into `data/part1b_simulation_results/`.
+7. I ran `part1_plot.R` from the project root to calculate extinction probabilities and generate the final two-panel figure.
 
-## Retrieving HPC simulation results
 
-The Panel B simulations were run on the HPC cluster using a PBS job array. Once all jobs had finished, the simulation results were retrieved and transferred to the local project directory using SFTP and SSH.
+## HPC simulation process
 
-### 1. Retrieving HPC job output using SFTP
+I ran the Panel B simulations on the HPC cluster using a PBS job array. After the jobs finished, I retrieved the simulation results and transferred them to the local project directory using SFTP and SSH.
+
+### 1. Uploading the simulation files using SFTP
+
+Before submitting the job array, I uploaded these files to the HPC cluster using SFTP:
+
+- `code/part1_run_hpc.sh`
+- `code/demographic.R`
+- `code/environmental.R`
+- `code/part1_simulate_panelb.R`
+
+### 2. Retrieving HPC `.o` output files using SFTP
 
 ```bash
-# Navigate to the HPC results directory
+# On the HPC cluster, I navigated to the directory containing the job output files
 cd results
 
-# Download the HPC job output file
+# I downloaded an HPC job output file
 get panelb.0142026.10
 ```
 
-### 2. Compressing simulation results using SSH
+I saved the retrieved `.o` output files in the local project's `results/` directory. These are separate from the `.RDA` simulation results, which I stored locally in `data/part1b_simulation_results/`.
+
+Note: here the output file names included my job ID, another run will use another job ID. 
+
+### 3. Compressing HPC simulation result files using SSH
 
 ```bash
-# Compress all simulation result files into one archive
+# I compressed all simulation result files into one archive
 tar -czvf part1b_simulation_results.tar.gz part1b_simulation_results*.RDA
 ```
 
-### 3. Downloading the compressed results using SFTP
+### 4. Downloading the compressed results using SFTP
 
 ```bash
-# Navigate to the local project data directory
+# I navigated to the local project data directory
 cd data
 
-# Download the compressed archive from the HPC cluster
+# I downloaded the compressed archive from the HPC cluster
 get part1b_simulation_results.tar.gz
 ```
-
-*Note*: a similar workflow was used to retrieve .o files from the HPC cluster onto the local computer
 
 ## Results
 
@@ -113,67 +140,76 @@ The figure contains:
 - **Panel A:** Population trajectories under deterministic conditions, demographic stochasticity, and combined demographic and environmental stochasticity.
 - **Panel B:** Estimated extinction probabilities across initial population sizes, with error bars representing ±1 standard error based on 800 simulations per initial population size and model type.
 
+Note: a PDF version is also available in the results folder of the repository.
+
+# Part 2 – Neutral model of an ecological community
+
+## Overview
+
+Part 2 uses a neutral community model to examine how species richness and the species abundance distribution change through time. It compares two initial conditions with the same community size and speciation probability: a community where every individual starts as a different species, and one where all individuals start as the same species.
+
+The final figure has two panels:
+- **Panel A:** Species richness over the first 200 generations for both initial conditions.
+- **Panel B:** The average species abundance distribution after burn-in, grouped into abundance octaves and shown with standard-deviation error bars.
+
+## Scripts
+
+| Script | Description | Inputs | Outputs | How to run |
+|---|---|---|---|---|
+| `part2.R` | Runs the neutral community simulations, estimates coalescent burn-in, calculates richness and average abundance octaves, and creates the two-panel figure. | Model parameters and initial communities defined in the script | `results/part2_plot.png` and `results/part2_plot.pdf` | From the project root: `source("code/part2.R")` |
+| `part2_timing.R` | Estimates an `LT` (number of generations to simulate) that fits within a one-minute runtime (conservative approach). | Benchmark settings and model functions in the script | Timing summaries and a recommended `LT` printed in the R console | From the project root: `source("code/part2_timing.R")` |
+| `part2_test.R` | Tests the simulation, coalescent burn-in, octave conversion, averaging, and parameter edge cases. It sources `part2.R`, so it also runs the main script and creates its figure outputs. | Functions and defaults from `part2.R`, with test-specific parameter values | Test results printed in the R console; the Part 2 figure files are also generated | From the project root: `source("code/part2_test.R")` |
+
+## Model settings
+
+| Parameter | Default | Description |
+|---|---:|---|
+| `J` | 100 | Number of individuals in the community |
+| `nu` | 0.1 | Probability that a replacement event creates a new species |
+| `T` | 200 | Number of generations shown in the richness time series |
+| `LT` | 10,000 | Total generations simulated |
+
+Each generation consists of approximately `J / 2` replacement events. At each event, an individual dies and is replaced by the offspring of another individual; the dead individual cannot parent its own replacement. If speciation occurs, the offspring receives a new species identity; otherwise, it inherits its parent's species identity.
+
+## Reasoning
+
+For Panel A, I used the first 201 generations from the main simulation and plotted species richness through time for both initial conditions. For Panel B, I converted each community into an abundance table, then counted species in octaves: abundance 1, 2–3, 4–7, and progressively wider ranges. I used the actual abundance ranges as the octave labels and calculated the mean number of species in each octave across generations after burn-in. I included standard-deviation error bars to show fluctuations around the mean. I used `part2_timing.R` to estimate how many generations could be simulated within the one-minute limit (more simulations mean better results so I wanted as many generations as possible).
+
+## Stretch goal
+
+I initially planned to determine burn-in from the forward simulation by recording when only one ancestral lineage remained (code can still be seen in ```sandbox/part3.R```). For the stretch goal, I decided to modify this forward approach to a coalescence one: I tracked ancestral IDs through the simulation and recorded the generation when all individuals descended from the same ancestor from the initial community. I used the larger MRCA generation from the two initial conditions as the shared burn-in for Panel B.
+
+
+## Simulation workflow
+
+1. Run `part2_timing.R` to estimate the number of generations (`LT`) that fit within the one-minute time limit.
+2. Set `LT` in `part2.R` and run the script from the project root.
+3. Run `part2_test.R` to test the functions, simulation loop and extreme parameter values.
+
+## Results
+
+The final figure is saved as:
+
+`results/part2_plot.png`
+
+`results/part2_plot.pdf`
+
+The figure contains:
+
+- **Panel A:** Species richness over the first 200 generations, comparing the maximum- and minimum-richness initial conditions.
+- **Panel B:** Average species abundance distributions after burn-in, grouped into abundance octaves and shown with standard-deviation error bars.
+
+
 # Part 3 – Effects of predation on community diversity
 
 ## Overview
 
-Part 3 investigates how predation pressure and prey-switching strength affect species diversity in a neutral ecological community.
+**Research question**   
+How does introducing predation, under different levels of predation pressure and prey-switching behaviour, influence diversity in theoretically neutral ecological communities?
 
-Predation is introduced as an additional source of mortality into the neutral model developed in Part 2. The simulations investigate three levels of predation pressure (Control, Intermediate and High) and three levels of prey-switching strength (Random, Intermediate and Strong).
+**Hypothesis**  
+Increasing predation pressure and prey-switching strength will lead to increased diversity, as higher predation may provide additional immigration opportunities, while prey-switching behaviour may restrict the dominance of common species and thus allow rarer species to persist.
 
-Community diversity is assessed using Hill numbers:
-- **q = 0:** Species richness.
-- **q = 1:** Exponential Shannon diversity.
-- **q = 2:** Inverse Simpson diversity.
-
-## Scripts
-
-| Script | Description |
-|---|---|
-| `part3_simulate_results.R` | Runs the simulations, including metacommunity generation, predation and immigration. Calculates burn-in and Hill diversity. |
-| `part3_run_hpc.sh` | Submits the simulation jobs to the HPC cluster using a PBS job array. |
-| `part3_plot.R` | Processes simulation results, calculates summary statistics, generates tables and plots Hill diversity across treatments. |
-
-## Running the simulations
-
-Submit the HPC job array using:
-
-```bash
-qsub part3_run_hpc.sh
-```
-
-
-
-In ssh
-``` tar -cvf simulation_results_hpc.tar *simulation_results_hpc*
-```
-then connect to sftp 
-cd to folder with results simulation_results
-
-navigate t data in lcd data (local computer)
-```
-get simulation_results_hpc.tar
-```
-
-[cms26@login-b ~]$ ls *.o133311* | sort | head -3 > filelist.txt
-[cms26@login-b ~]$ cat filelist.txt
-predator_prey.o133311.1
-predator_prey.o133311.10
-predator_prey.o133311.100
-[cms26@login-b ~]$ tar -cvf predator_prey_133311.tar -T filelist.txt
-predator_prey.o133311.1
-predator_prey.o133311.10
-predator_prey.o133311.100
-[cms26@login-b ~]$ tar -tf predator_prey_133311.tar | wc -l
-3
-## Results
-
-Simulation results are saved as individual `.RData` files in `~/simulation_results/`.
-
-The plotting script generates:
-- Hill diversity summary statistics across treatments.
-- Formatted diversity summary tables.
-- A plot comparing Hill diversity across predation and prey-switching treatments.
 
 ## Requirements
 
@@ -184,15 +220,135 @@ The plotting script generates:
 - `dplyr`
 - `scales`
 
+## Project structure
 
-## Part 1 
+Run local commands from the project root unless a step says otherwise.
 
-**Aims**: comparing stochastic and deterministic models 
+| Directory | Contents |
+|---|---|
+| `code/` | Part 3 simulation, test, HPC submission and plotting scripts |
+| `data/simulation_results_hpc/` | Replicate `.RData` files retrieved from the HPC cluster for plotting |
+| `results/` | Final Part 3 plot and any saved summary tables |
+| `~/simulation_results/` | Per-replicate output directory on the HPC cluster |
 
-**Tasks**:
-- Run multiple stochastic simulations in parallel using HPC
-- Figure of time series of the (log scaled) total population size comparing initial condition of 100 adult individuals (red lines) and 10 adult individuals (blue lines) with a deterministic version (solid line) and several example stochastic versions (dahsed line)
-- probability of population extinction against initial population size under the stochastic model
+## Scripts
+
+| Script | Description | Inputs | Outputs | How to run |
+|---|---|---|---|---|
+| `part3_simulate_results_test.R` | Tests the Hill-number, metacommunity-generation, coalescent burn-in and local-generation functions. It evaluates only the function definitions from the simulation script, so it does not start the full HPC simulation. | Function definitions in `part3_simulate_results.R` | Test results printed in the R console | `source("code/part3_simulate_results_test.R")` |
+| `part3_simulate_results.R` | Simulates the metacommunity and the nine local predation-by-switching treatment combinations for the replicate IDs assigned to the current PBS job. | Model parameters are defined in the script | One `simulation_results_hpc_iter<replicate>.RData` file per replicate in `~/simulation_results/` | Submitted by `part3_run_hpc.sh` |
+| `part3_run_hpc.sh` | Submits the simulation as a PBS array of 100 jobs and loads R 4.4.1. Each job runs 10 replicates. | `part3_simulate_results.R` | HPC job logs and replicate result files | In HPC cluster from home directory: `qsub part3_run_hpc.sh` |
+| `part3_plot.R` | Loads replicate results, calculates temporal and across-replicate summaries, creates formatted tables and plots Hill diversity across treatments. | 1,000 result files in `data/simulation_results_hpc/` | `results/part3_plot.pdf`; summary tables are printed in the R console | From the project root: `source("code/part3_plot.R")` |
+| `part3_flowchart.R` | Creates a base-R flowchart showing the model inputs, community dynamics, HPC simulations and diversity analysis. | Model workflow drawn in the script | `results/part3_flowchart.png` | From the project root: `source("code/part3_flowchart.R")` |
+
+Note: I didn't end up using the summary tables in my results file. They however are very useful to interpret results. 
+
+## Model settings and treatments
+
+The default simulation settings are defined in `part3_simulate_results.R`:
+
+| Input | Default | Description |
+|---|---:|---|
+| `LT` | 22,000 | Local simulation length in generations |
+| `hill_sampling_interval` | 10 | Generations between Hill-number observations after burn-in |
+| `J_meta` | 100 | Metacommunity size |
+| `nu` | 0.1 | Neutral speciation probability in the metacommunity |
+| `max_generations` | 100,000 | Maximum coalescent search length for metacommunity burn-in |
+| `immigration_rate` | 0.1 | Probability that a dead local individual is replaced by an immigrant |
+| Local community size `J` | Derived | Rounded Lotka–Volterra equilibrium prey size, `m / (b * a)` |
+| Predation probability | Derived | Calculated from the Lotka–Volterra equilibrium predator size and local replacement interval |
+
+The Lotka–Volterra parameters are `r = 4.91`, `a = 0.753`, `b = 0.0022` and `m = 0.089` (from Kay, Powell & Knowlton (2015)). The initial metacommunity contains 10 species distributed across 100 individuals, and the initial local community contains four species.
+
+Note: to decrease processing time, the metacommunity consisted of only 100 individuals. However, it would be interesting to increase this.
+
+| Treatment dimension | Levels |
+|---|---|
+| Predation pressure | Control (`0`), Intermediate (derived predation probability), High (twice the intermediate probability, capped at `1`) |
+| Prey-switching strength | Random (`1`), Intermediate (`2`), Strong (`3`) |
+| Immigration | Immigration (`0.1`) |
+
+Each replicate includes all nine combinations of predation pressure and prey-switching strength. Local burn-in is recorded separately for each treatment when no more than one ancestral lineage from the initial local community remains. Hill numbers are sampled every 10 generations after that burn-in.
+
+## Reasoning
+
+See ```results/results_chloe_soudan.pdf```
+
+## Simulation workflow
+
+1. I ran `part3_simulate_results_test.R` from the project root to test the simulation functions without starting the HPC run.
+2. From the `code/` directory, I submitted the PBS array with `qsub part3_run_hpc.sh`.
+3. The 100 jobs each ran 10 replicates. Every replicate simulated a neutral metacommunity and then the nine local treatment combinations.
+4. I retrieved the resulting `.RData` files from `~/simulation_results/` on the HPC cluster.
+5. I placed the 1,000 files in `data/simulation_results_hpc/`.
+6. I ran `code/part3_plot.R` from the project root to summarise the replicates and create the plot.
+
+## HPC simulation process
+
+I ran the simulations as a PBS array of 100 jobs, with each job running 10 replicates.
+
+### 1. Uploading the simulation files using SFTP
+
+Before submitting the job array, I uploaded these files to the HPC cluster using SFTP:
+
+- `code/part3_run_hpc.sh`
+- `code/part3_simulate_results.R`
+
+### 2. Submitting the HPC job array
+
+On the HPC cluster, I submitted the job array using:
+
+```bash
+qsub part3_run_hpc.sh
+```
+
+### 3. Retrieving HPC `.o` output files using SFTP
+
+After the jobs finished, I retrieved the PBS `.o` output files from the HPC cluster using SFTP and saved them in the local project's `results/` directory. These output files are separate from the replicate `.RData` simulation results.
+
+### 4. Compressing HPC simulation result files using SSH
+
+After all jobs finished, I archived the simulation output directory on the HPC cluster using:
+
+```bash
+tar -cvf ~/simulation_results_hpc.tar -C "$HOME" simulation_results
+```
+
+### 5. Downloading and extracting the compressed results
+
+I downloaded `simulation_results_hpc.tar` using SFTP into the local project's `data/` directory. From the project root, I extracted the replicate files into the directory expected by `part3_plot.R`:
+
+```bash
+mkdir -p data/simulation_results_hpc
+tar -xvf data/simulation_results_hpc.tar \
+  -C data/simulation_results_hpc \
+  --strip-components=1
+```
+
+I checked that all replicate files had been retrieved before plotting:
+
+```bash
+find data/simulation_results_hpc \
+  -maxdepth 1 \
+  -name 'simulation_results_hpc_iter*.RData' | wc -l
+```
+
+The expected count was 1,000. I then ran `part3_plot.R` after confirming the files were present.
+
+## Results
+
+`part3_plot.R` saves the final plot as `results/part3_plot.pdf`. It prints the treatment summary and formatted publication table in the R console. The plot displays mean Hill diversity across replicates for each prey-switching strength and predation treatment, with standard-error bars. Its three panels show species richness (q = 0), exponential Shannon diversity (q = 1) and inverse Simpson diversity (q = 2).
+
+## AI use
+
+For **Part 1**, I used AI to help me turn `stochastic_simulation` into a loop. I also asked for help understanding how to calculate extinction probabilities and represent uncertainty from the HPC results. Later, I asked AI to help incorporate environmental stochasticity into the Panel B scripts in a similar way to the Panel A scripts, adapt my functions according to my needs, and create a test script for the functions in `environmental.R`.
+
+For **Part 2**, I put my rationale for calculating burn-in based on ancestral lineages into a chat and asked AI to help me develop code for it and explain the code to me. I also used AI to help integrate burn-in into my existing functions, format my plots and optimise them. I asked for help creating a test script for the functions and simulation, then worked through the tests and plottin.
+
+For **Part 3**, after I picked some papers to read, I asked AI to help me identify more key papers related to my topic. I asked for help understanding an appropriate time-step conversion between the continuous Lotka–Volterra model and the discrete time-step neutral model. I explained my aims and workflow and asked AI to help implement the different elements in my existing code while maintaining its structure. This included adapting the burn-in approach for immigration and helping calculate and plot diversity measures for the prey-switching and predation treatments. I also asked for help creating a test script for the Part 3 functions that could test them without starting the full HPC simulation.
+
+Across the three parts, I also used AI to help write and revise my README sections based on my scripts and development diaries. I gave feedback on wording and structure to keep the documentation close to my reasoning. When asking AI to write the README sections, I only allowed it to use the contents of my development diaries. All along the project, I wrote my development diaries drafts myself and asked AI to help restructure them.
+
 
 ## Diary entry 1: 18/11/2026 - 16:30
 
@@ -1409,3 +1565,5 @@ With the help of AI, I created a testing script for the functions defined in ```
 
 ### AI Use
 Here, I asked AI to help incorporate environmental stochasticity in the Panel B scripts in a similar way as for the Panel A scripts. I also asked it to adapt my functions, according to my needs. Lastly, I asked it to help me create a test script for the ```environmental.R``` functions.
+
+
