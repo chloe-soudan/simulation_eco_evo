@@ -39,13 +39,11 @@ print(exists("demographic_results"))
 
 ## 1.1 Panel A simulation results
 
-## 1.1 Panel A simulation results
-
-load("data/panela_results.RDA")
+load("data/part1a_simulation_results.RDA")
 
 ## 1.2 Panel B simulation results
 rda_files <- list.files(
-  "data/RDA_results_cl20",
+  "data/part1b_simulation_results",
   pattern = "\\.RDA$",
   full.names = TRUE
 )
@@ -67,50 +65,89 @@ hpc_data <- lapply(rda_files,function(f) {
 
 ## 2.1 Setting the initial population size 
 initial_pop_sizes <- c(3,10,30,100)
-extinction_results <- data.frame()
+initial_pop_sizes <- c(3, 10, 30, 100)
+
+demographic_extinction_results <- data.frame()
+demo_env_extinction_results <- data.frame()
+
 
 ## 2.2 Function to calculate extinction probabilities
+
 for (i in seq_along(hpc_data)) {
 
-    job <- hpc_data [[i]]$results
+  ## Demographic stochasticity
+  job <- hpc_data[[i]]$demographic_results
 
-    for (pop_size in initial_pop_sizes) {
+  ## Demographic + environmental stochasticity
+  env_job <- hpc_data[[i]]$environmental_results
 
-        simulations <- job[[as.character(pop_size)]]
+  for (pop_size in initial_pop_sizes) {
 
-        # sum of simulations that had extinction 
-        extinct <- vapply(simulations, function(sim) {
-            any(sim == 0)
-        }, logical(1))
+    # Demographic stochasticity
+    simulations <- job[[as.character(pop_size)]]
 
-        # calculate extinction probability 
-        # store the results
-        extinction_results <- rbind(
-            extinction_results,
-            data.frame(
-                Initial_population_size = pop_size,
-                Extinct = extinct
-            )
-        )
-    }
+    extinct <- vapply(simulations, function(sim) {
+      any(sim == 0)
+    }, logical(1))
+
+    demographic_extinction_results <- rbind(
+      demographic_extinction_results,
+      data.frame(
+        Initial_population_size = pop_size,
+        Extinct = extinct
+      )
+    )
+
+
+    # Demographic + environmental stochasticity
+    simulations <- env_job[[as.character(pop_size)]]
+
+    extinct <- vapply(simulations, function(sim) {
+      any(sim == 0)
+    }, logical(1))
+
+    demo_env_extinction_results <- rbind(
+      demo_env_extinction_results,
+      data.frame(
+        Initial_population_size = pop_size,
+        Extinct = extinct
+      )
+    )
+  }
 }
-
 ## 2.3 Calculating mean extinction probability and SE for each initial population size
 
-mean_extinction_prob <- extinction_results %>%
-    group_by(Initial_population_size) %>% # groups by pop initial population size
-    summarise(
-        total_simulations = n(), # finds the total amount of simulation for that group
-        total_extinctions = sum(Extinct), # find the amount of simulations for that group that results in extinction 
-        extinction_probability = total_extinctions / total_simulations, 
-        SE = sqrt(
-            extinction_probability * (1 - extinction_probability) /
-            total_simulations))
+# Demographic stochasticity
 
+mean_extinction_prob <- demographic_extinction_results %>%
+  group_by(Initial_population_size) %>%
+  summarise(
+    total_simulations = n(),
+    total_extinctions = sum(Extinct),
+    extinction_probability = total_extinctions / total_simulations,
+    SE = sqrt(
+      extinction_probability * (1 - extinction_probability) /
+        total_simulations
+    )
+  )
 
+# Demographic + environmental stochasticity
 
-###############################
-#### 3. Plotting panel A ####
+mean_demo_env_extinction_prob <- demo_env_extinction_results %>%
+  group_by(Initial_population_size) %>%
+  summarise(
+    total_simulations = n(),
+    total_extinctions = sum(Extinct),
+    extinction_probability = total_extinctions / total_simulations,
+    SE = sqrt(
+      extinction_probability * (1 - extinction_probability) /
+        total_simulations
+    )
+  )
+
+############################################
+#### 3. Plotting panel A ###################
+############################################
 
 panela <- ggplot()
 
@@ -172,7 +209,7 @@ for (j in 1:5) {
 }
 
 
-# 3. Environmental + demographic stochastic trajectories
+# 3. Demographic + environmental stochastic trajectories
 for (j in 1:5) {
 
   panela <- panela +
@@ -185,7 +222,7 @@ for (j in 1:5) {
         x = Time,
         y = Pop10,
         colour = "10",
-        linetype = "Environmental + demographic"
+        linetype = "Demographic + environmental"
       ),
       alpha = 0.8,
       linewidth = 0.9
@@ -199,7 +236,7 @@ for (j in 1:5) {
         x = Time,
         y = Pop100,
         colour = "100",
-        linetype = "Environmental + demographic"
+        linetype = "Demographic + environmental"
       ),
       alpha = 0.8,
       linewidth = 0.9
@@ -224,18 +261,27 @@ panela <- panela +
   ) +
 
   # Model type line styles
+  # Explicit legend order
   scale_linetype_manual(
     name = "Model type",
+
+    breaks = c(
+      "Deterministic",
+      "Demographic",
+      "Demographic + environmental"
+    ),
+
     values = c(
       "Deterministic" = "solid",
       "Demographic" = "dashed",
-      "Environmental + demographic" = "dotdash"
+      "Demographic + environmental" = "dotdash"
     ),
+
     labels = c(
       "Deterministic" = "Deterministic",
       "Demographic" = "Demographic stochasticity",
-      "Environmental + demographic" =
-        "Environmental + demographic stochasticity"
+      "Demographic + environmental" =
+        "Demographic + environmental stochasticity"
     )
   ) +
 
@@ -268,6 +314,7 @@ panela <- panela +
       title.position = "top",
       title.hjust = 0
     ),
+
     linetype = guide_legend(
       order = 2,
       ncol = 1,
@@ -275,10 +322,11 @@ panela <- panela +
       title.position = "top",
       title.hjust = 0,
       title.theme = element_text(
+        size = 11,
         margin = margin(t = 10)
       )
     )
-  )+
+  ) +
 
   # Theme
   theme_classic(base_size = 12) +
@@ -286,13 +334,14 @@ panela <- panela +
   theme(
 
     # Legend
-    legend.position = c(0.30, 1.04),
+    legend.position = c(0.35, 1.07),
     legend.direction = "horizontal",
     legend.box = "horizontal",
     legend.box.just = "left",
 
-    legend.text = element_text(size = 9),
-    legend.title = element_text(size = 9),
+    # Legend font size
+    legend.text = element_text(size = 11),
+    legend.title = element_text(size = 11),
 
     legend.spacing.x = unit(12, "pt"),
     legend.spacing.y = unit(1, "pt"),
@@ -315,7 +364,7 @@ panela <- panela +
     plot.title = element_text(
       face = "bold",
       size = 12,
-      margin = margin(b = 35)
+      margin = margin(b = 45)
     ),
 
     # Axis text
@@ -336,85 +385,199 @@ panela <- panela +
     panel.grid = element_blank()
   )
 
-#########################
-#### 4. Plot panel B ####
-ymax <- max(mean_extinction_prob$extinction_probability +
-            mean_extinction_prob$SE)*1.1
+
+############################################
+#### 4. Plotting panel B ###################
+############################################
+
+ymax <- max(
+  mean_extinction_prob$extinction_probability +
+    mean_extinction_prob$SE,
+
+  mean_demo_env_extinction_prob$extinction_probability +
+    mean_demo_env_extinction_prob$SE
+) * 1.1
 
 
-panelb <- ggplot(mean_extinction_prob,
-                 aes(x = Initial_population_size,
-                     y = extinction_probability)) +
+panelb <- ggplot(
+  mean_extinction_prob,
+  aes(
+    x = Initial_population_size,
+    y = extinction_probability
+  )
+) +
 
-  geom_line(linewidth = 1, colour = "black") +
-
-  geom_point(size = 3, colour = "black") +
-
-  geom_errorbar(
-    aes(ymin = pmax(0, extinction_probability - SE),
-        ymax = pmin(1, extinction_probability + SE)),
-    width = 0.1
+  # Demographic stochasticity
+  geom_line(
+    aes(
+      colour = "Demographic stochasticity",
+      linetype = "Demographic stochasticity"
+    ),
+    linewidth = 1
   ) +
 
+  geom_point(
+    aes(
+      colour = "Demographic stochasticity"
+    ),
+    size = 3
+  ) +
+
+  geom_errorbar(
+    aes(
+      ymin = pmax(0, extinction_probability - SE),
+      ymax = pmin(1, extinction_probability + SE)
+    ),
+    width = 0.07,
+    colour = "black"
+  ) +
+
+  # Demographic + environmental stochasticity
+  geom_line(
+    data = mean_demo_env_extinction_prob,
+    aes(
+      x = Initial_population_size,
+      y = extinction_probability,
+      colour = "Demographic + environmental stochasticity",
+      linetype = "Demographic + environmental stochasticity"
+    ),
+    linewidth = 1
+  ) +
+
+  geom_point(
+    data = mean_demo_env_extinction_prob,
+    aes(
+      x = Initial_population_size,
+      y = extinction_probability,
+      colour = "Demographic + environmental stochasticity"
+    ),
+    size = 3
+  ) +
+
+  geom_errorbar(
+    data = mean_demo_env_extinction_prob,
+    aes(
+      x = Initial_population_size,
+      ymin = pmax(0, extinction_probability - SE),
+      ymax = pmin(1, extinction_probability + SE)
+    ),
+    width = 0.07,
+    colour = "#18b918"
+  ) +
+
+  # Colours
+  scale_colour_manual(
+    values = c(
+      "Demographic stochasticity" = "black",
+      "Demographic + environmental stochasticity" = "#18b918"
+    )
+  ) +
+
+  # Line types
+  scale_linetype_manual(
+    values = c(
+      "Demographic stochasticity" = "solid",
+      "Demographic + environmental stochasticity" = "dotdash"
+    )
+  ) +
+
+  # X axis
   scale_x_log10(
     breaks = c(3, 10, 30, 100),
     labels = c("3", "10", "30", "100")
   ) +
 
+  # Y axis
   scale_y_continuous(
     limits = c(0, ymax),
     breaks = seq(0, 1, 0.2)
   ) +
 
+  # Axis labels and title
   labs(
-    x = "Initial population size(log scale)",
+    x = "Initial population size (log scale)",
     y = "Probability of extinction",
     title = "B. Probability of extinction across different initial population sizes"
   ) +
 
-theme_classic(base_size = 12) +
-theme(
-  plot.title = element_text(
-    face = "bold",
-    size = 12
-  ),
-  axis.title = element_text(size = 12),
-  axis.text = element_text(size = 12),
-  panel.background = element_rect(fill = "white", colour = NA),
-  plot.background = element_rect(fill = "white", colour = NA),
-  panel.grid = element_blank()
-)
+  # Legend
+  guides(
+    colour = guide_legend(
+      override.aes = list(
+        linetype = c("solid", "dotdash"),
+        shape = c(16, 16)
+      )
+    ),
+    linetype = "none"
+  ) +
 
-print(panelb)
+  theme_classic(base_size = 12) +
 
-#################################
-#### 5. Plot panels together ####
+  theme(
+
+    # Plot title
+    plot.title = element_text(
+      face = "bold",
+      size = 12
+    ),
+
+    # Axis text
+    axis.title = element_text(size = 12),
+    axis.text = element_text(size = 12),
+
+    # Legend font size
+    legend.text = element_text(size = 11),
+
+    # Remove legend title
+    legend.title = element_blank(),
+
+    # Background
+    panel.background = element_rect(
+      fill = "white",
+      colour = NA
+    ),
+
+    plot.background = element_rect(
+      fill = "white",
+      colour = NA
+    ),
+
+    panel.grid = element_blank(),
+
+    # Legend position
+    legend.position = "bottom"
+  )
+
+
+############################################
+#### 5. Combine panels #####################
+############################################
 
 figure_caption <- stringr::str_wrap(
-  paste(
-    "" ),
+  paste(""),
   width = 125
 )
 
 
-# Combine panels and add caption
+# Combine panels
 final_figure <- (panela / panelb) +
-  plot_layout(heights = c(1.2, 1)) +
-plot_annotation(
-  caption = figure_caption,
-  theme = theme(
-    plot.caption = element_text(
-      size = 10.5,
-      hjust = 0,
-      lineheight = 1.2,
-      margin = margin(t = 15)
-    ),
-    plot.caption.position = "plot"
-  )
-)
 
-dev.new(width = 8.27, height = 11.69)
-print(final_figure)
+  plot_layout(
+    heights = c(1.2, 1)
+  ) +
+
+  plot_annotation(
+    caption = figure_caption,
+    theme = theme(
+      plot.caption = element_text(
+        size = 10.5,
+        hjust = 0,
+        lineheight = 1.2,
+        margin = margin(t = 15)
+      ),
+      plot.caption.position = "plot"
+    )
+  )
 
 
 ##################################
@@ -426,7 +589,17 @@ if (!dir.exists("results")) {
 }
 
 
-# Saving the figure
+# Saving the figure as PNG
+ggsave(
+  filename = "results/part1_plot.png",
+  plot = final_figure,
+  width = 8.27,
+  height = 11.69,
+  units = "in",
+  device = "png"
+)
+
+# Saving the figure as PDF
 ggsave(
   filename = "results/part1_plot.pdf",
   plot = final_figure,
@@ -435,5 +608,4 @@ ggsave(
   units = "in",
   device = "pdf"
 )
-
 
