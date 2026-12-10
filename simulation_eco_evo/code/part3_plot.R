@@ -1,4 +1,4 @@
-# !/usr/bin/env Rscript
+#!/usr/bin/env Rscript
 # chloe.soudan26@imperial.ac.uk
 # Script: part3_plot.R
 # Descr: Plotting the results of the simulations
@@ -358,8 +358,8 @@ hill_plot_df <- hill_summary %>%
             Hill_number,
             levels = c("q0", "q1", "q2"),
             labels = c("q0: Species richness",
-                       "q1: Shannon diversity",
-                       "q2: Simpson diversity")
+                       "q1: Hill-Shannon",
+                       "q2: Hill-Simpson")
         ),
 
         switching = factor(
@@ -413,9 +413,9 @@ panel_hill <- ggplot(
 
     scale_fill_manual(
         values = c(
-            "Control" = "#8C9DAA",
-            "Intermediate" = "#79B7B0",
-            "High" = "#D69A76"
+            "Control" = "blue",
+            "Intermediate" = "red",
+            "High" = "#009E73"
         )
     ) +
 
