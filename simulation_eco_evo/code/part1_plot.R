@@ -1,4 +1,4 @@
-# !/bin/usr/bin/env Rscript
+#!/usr/bin/env Rscript
 # chloe.soudan26@imperial.ac.uk
 # Script: part1_plot.R
 # Descr: plotting panel A and B from the simulation results
