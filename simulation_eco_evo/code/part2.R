@@ -513,7 +513,7 @@ panelb <- ggplot(
     ## Labels
 
     labs(
-        x = "Species abundance (individuals)",
+        x = "Species abundance octave (individuals per species)",
         y = "Mean number of species",
         title = "B. Average species abundance distribution under different initial conditions"
     ) +
@@ -646,7 +646,7 @@ panelb <- ggplot(
     ## Labels
 
     labs(
-        x = "Species abundance (individuals)",
+        x = "Species abundance octave (individuals per species)",
         y = "Mean number of species",
         title = "B. Average species abundance distribution under different initial conditions",
         fill = NULL
