@@ -4,14 +4,14 @@
 # Descr:
 # November 2026
 
+script_start_time <- proc.time()[["elapsed"]]
+
 #############################
 #### 0. Workspace set up ####
 #############################
-rm(list = ls())
 
-library(ggplot2)
-library(tidyverse)
-library(patchwork)
+require(tidyverse)
+require(patchwork)
 
 
 ## Setting random seed for reproducibility
@@ -23,19 +23,24 @@ set.seed(123)
 
 
 ## 1.1 Setting simulation parameters
-# only accept parameters if they haven't been supplied (for running the script from testPart2.R)
-
-# Speciation rate (nu)
+# Override these values before sourcing the script to test alternate inputs.
 nu <- 0.1
-
-# Community size (J)
 J <- 100
-
-# Sampling duration for time series  (T)
 T <- 200
+LT <- 10000
 
-# Total sampling duration (long-term simulation)    
-LT <- 22000
+# Add testing to check that the parameters are valid (for extreme testing scenarios)
+stopifnot(
+    is.numeric(J), length(J) == 1L, is.finite(J),
+    J >= 2L, J == as.integer(J),
+    is.numeric(nu), length(nu) == 1L, is.finite(nu),
+    nu >= 0, nu <= 1,
+    is.numeric(T), length(T) == 1L, is.finite(T),
+    T >= 1L, T == as.integer(T),
+    is.numeric(LT), length(LT) == 1L, is.finite(LT),
+    LT >= 1L, LT == as.integer(LT),
+    LT >= T
+)
 
 
 ## 1.2 Defining intial conditions for the community
@@ -198,6 +203,7 @@ for (condition in names(initial_conditions)) {
             "."
         )
     }
+    stopifnot(!is.na(mrca_generation), mrca_generation < LT)
 
     # Assign unique ancestral IDs
     ancestral_id <- 1:J
@@ -329,8 +335,6 @@ panela <- ggplot(
     panel.grid = element_blank()
 )
 
-print(panela)
-
 ##############################################################
 ### 5. Turning community vector into species abundance octaves
 ###############################################################
@@ -376,6 +380,11 @@ mrca_summary
 if (anyNA(mrca_summary$MRCA_generation)) {
     stop("A coalescent MRCA was not reached for every simulation.")
 }
+stopifnot(
+    length(mrca_summary$MRCA_generation) == length(initial_conditions),
+    all(is.finite(mrca_summary$MRCA_generation)),
+    all(mrca_summary$MRCA_generation < LT)
+)
 
 # Use the longest coalescent burn-in across conditions for all downstream
 # sampling, matching the original Part 2 approach.
@@ -680,15 +689,6 @@ print(panelb)
 
 ## 9.3 Two-panel figure 
 
-# Figure caption
-figure_caption <- stringr::str_wrap(paste(
-    "Figure 2. Neutral model simulation of species richness dynamics and average species abundance distribution under different initial conditions.",
-    "(A) Species richness over 200 generations for communities with maximum (blue) and minimum (red) initial species richness.",
-    "(B) Average species abundance distribution (SAD) at dynamic equilibrium under both initial conditions. Abundance octaves represent species abundance classes, with the y-axis showing the mean number of species per octave.",
-    "Error bars represent ±1 standard deviation across sampled generations following the burn-in period.",
-    "Both simulations had a community size of J = 100 and a speciation rate of nu = 0.1."
-), width = 120)
-
 
 # Combining panels and adding caption
 parameter_text <- paste0(
@@ -705,7 +705,6 @@ final_figure <- (panela / panelb) +
 
     plot_annotation(
         subtitle = parameter_text,
-        caption = figure_caption,
 
         theme = theme(
             plot.subtitle = element_text(
@@ -733,11 +732,6 @@ final_figure <- (panela / panelb) +
     )
 
 
-# Displaying the final figure
-dev.new(width = 8.27, height = 11.69)
-
-print(final_figure)
-
 #############################################
 #### 10. Saving the final figure as PDF ######
 #############################################
@@ -747,9 +741,20 @@ if (!dir.exists("results")) {
     dir.create("results")
 }
 
+# Save figure as A4 PNG
+ggsave(
+    filename = "results/part2_plot.png",
+    plot = final_figure,
+    device = "png",
+    width = 8.27,
+    height = 11.69,
+    units = "in",
+    dpi = 300
+)
+
 # Save figure as A4 PDF
 ggsave(
-    filename = "results/Figure_2_Neutral_Model.pdf",
+    filename = "results/part2_plot.pdf",
     plot = final_figure,
     device = "pdf",
     width = 8.27,
@@ -758,5 +763,5 @@ ggsave(
     dpi = 300
 )
 
-# Display figure
-print(final_figure)
+script_elapsed_seconds <- proc.time()[["elapsed"]] - script_start_time
+cat("Script ran in", round(script_elapsed_seconds, 2), "seconds.\n")
