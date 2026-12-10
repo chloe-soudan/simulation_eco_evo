@@ -1,4 +1,4 @@
-# !/bin/usr/bin/env Rscript
+#!/usr/bin/env Rscript
 # chloe.soudan26@imperial.ac.uk
 # Script: part2_test.R
 # Descr: Testing script for Part 2
