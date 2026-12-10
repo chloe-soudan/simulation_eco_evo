@@ -1,6 +1,6 @@
-# !/usr/bin/env Rscript
+#!/usr/bin/env Rscript
 # chloe.soudan26@imperial.ac.uk
-# Script: part3_simulate_results2.R
+# Script: part3_simulate_results.R
 # Descr: Intrudcing predaiton to the neutral model
 # December 2026
 
