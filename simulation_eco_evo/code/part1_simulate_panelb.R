@@ -1,4 +1,4 @@
-# !/bin/usr/bin/env Rscript
+#!/usr/bin/env Rscript
 # chloe.soudan26@imperial.ac.uk
 # Script: part1_simulate_panelb.R
 # Descr: Stochastic simulation for panel B
