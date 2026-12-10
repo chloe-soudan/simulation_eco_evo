@@ -7,7 +7,7 @@ Chloe Soudan, chloe.soudan26@imperial.ac.uk
 Final results: ```results/results_chloe_soudan.pdf```
 
 Note: all files to be run from the project root (except otherwise specified).
-
+!! README inside the simulation_eco_evo folder contains commits for development diaries
 # Part 1 – Population dynamics and extinction probability
 
 ## Project overview
