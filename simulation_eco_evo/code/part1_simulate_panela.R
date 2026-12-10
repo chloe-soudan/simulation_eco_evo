@@ -119,6 +119,6 @@ save(
   det_results,
   demographic_results,
   environmental_results,
-  file = "data/panela_results.RDA"
+  file = "data/part1a_simulation_results.RDA"
 )
 
