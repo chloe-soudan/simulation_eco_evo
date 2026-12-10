@@ -23,30 +23,22 @@ set.seed(123)
 
 
 ## 1.1 Setting simulation parameters
-
-# Community size (J)
-J <- 100
-
-# Time series duration (T)
-T <- 200
-
+# only accept parameters if they haven't been supplied (for running the script from testPart2.R)
 
 # Speciation rate (nu)
 nu <- 0.1
 
+# Community size (J)
+J <- 100
+
 # Sampling duration for time series  (T)
 T <- 200
- 
-# Total sampling duraiton (long-term simulation)
-LT <- 22000   
 
-## 1.2 Checking parameter values
+# Total sampling duration (long-term simulation)    
+LT <- 22000
 
-stopifnot(J >= 2)
-stopifnot(T >= 1)
-stopifnot(nu >= 0 & nu <= 1)
 
-## 1.3 Defining intial conditions for the community
+## 1.2 Defining intial conditions for the community
 
 # Initial condition 1: maximum initial species richness 
 # (vector of 100 integers, starting 1 and ending at 100)
@@ -57,7 +49,7 @@ max_rich_comm <- 1:J
 min_rich_comm <- rep(2, J)
 # note: here species ID is 2
 
-## 1.4 Assigning ancestral IDs to each individual in the community
+## 1.3 Assigning ancestral IDs to each individual in the community
 ancestral_id <- 1:J
 
 
@@ -65,7 +57,7 @@ ancestral_id <- 1:J
 #### 2. Neutral community simulation for one generation ####
 #############################################################
 
-## 2.1  sim_one_generation() function
+## sim_one_generation() function
 # Descr: Function that simulates neutral community for one generation
 sim_one_generation <- function(community, ancestral_id, nu) {
 
@@ -110,24 +102,6 @@ sim_one_generation <- function(community, ancestral_id, nu) {
         ancestral_id = ancestral_id
     ))
 }
-
-## 2.2 Testing the function
-## Testing the function 
-
-# On max_rich_comm
-new_max_rich_comm <- sim_one_generation(max_rich_comm, ancestral_id, nu)
-new_max_rich_comm
-
-# Checking if each death was followed by a replacement
-length(new_max_rich_comm) 
-# note: length of 100 (same as initial length), meaning that each death was followed by a replacement
-# some species ID
-
-# Checking if speciation occured
-new_species <- setdiff(unique(new_max_rich_comm$community), unique(max_rich_comm))
-new_species
-# note: species IDs 101, 103, 104, and 105 were present in the new generaiton.
-# speciation of species ID 102 probably occured during the x/2 time steps but the species must have gone extinct already 
 
 ############################################################
 ############################################################
@@ -211,31 +185,6 @@ richness_results_200 <- lapply(
     function(x) x[1:(T+ 1)]
 )
 
-
-##  3.5 Inspecting the results
-richness_results_200$max_rich_comm
-richness_results_200$min_rich_comm
-
-## 3.5 Testing the loop
-
-# Test 1: initial species richness 
-
-richness_results_200$max_rich_comm[1] 
-# expect 100, as there are 100 different species in the initial condition
-# output: [1] 100, as expected
-
-richness_results_200$min_rich_comm[1] 
-# expect 1, as there is
-# output: [1] 1, as expected
-
-# Test 2: results length
-length(richness_results_200$max_rich_comm)
-# expect 201, as the duration is set to 200 and we are storing the initial richness as well
-# output: [1] 201, as expected
-
-length(richness_results_200$min_rich_comm)
-# expect 201, as the duration is set to 200 and we are storing the initial richness as well
-# output: [1] 201, as expected
 
 #######################################################
 ### 4. Plotting species richness simulation results
@@ -322,7 +271,7 @@ print(panela)
 ### 5. Turning community vector into species abundance octaves
 ###############################################################
 
-## 5.1 community_to_octave() function
+## community_to_octave() function
 # Descr:  Function that takes community vector and transforms it to species abundance octave vector
 community_to_octave <- function(community) {
 
@@ -348,39 +297,10 @@ community_to_octave <- function(community) {
   return(octaves)
 }
 
-## 5.2 Testing the function
-
-# Test1: only one species
-
-community <- rep(1,10)
-community_to_octave(community)
-
-# expect to have 0 for each octave except for fourth octave as abundance of the species is 10
-# which falls between 2^3 and 2^4 (between 2^n-1 and 2^n)
-# output:  [1] 0 0 0 1 0, as expected 
-
-# Test2: 10 different species
-community <- 1:10
-community_to_octave(community)
-
-# expect to have 10 for first octave and nothing for the others as abundance of each species (there are 10 of them) 
-# is 1, which falls within the first octave
-# output: [1] 10,  as expected
-
-# Test3: checking number of species with random community 
-community <- sample(1:20, 100, replace = TRUE)
-
-octaves <- community_to_octave(community)
-
-sum(octaves)
-length(unique(community))
-# expect to have both be the same length (20), as they both represent 
-# species richness (each species falls within one octave)
-# output: [1] 20, as expected
-
 
 ################################################################################
-#### 6. Determining burn-in period MRCA results ####
+#### 6. Determining burn-in period MRCA results #####################
+##################################################################
 
 ## 6.1 Finding the burn_in period 
 mrca_summary <- data.frame(
@@ -393,14 +313,6 @@ burn_in <- max(mrca_summary$MRCA_generation, na.rm = TRUE)
 
 ## 6.2 Checking the burn-in period
 burn_in <- max(mrca_summary$MRCA_generation, na.rm = TRUE)
-
-# Check that MRCA was reached in both simulations
-stopifnot(all(!is.na(mrca_summary$MRCA_generation)))
-
-# Check that there are generations remaining after burn-in
-stopifnot(burn_in < LT)
-
-sampling_duration <- LT - burn_in
 
 
 ################################################################################
@@ -466,11 +378,8 @@ average_octaves <- function(communities, burn_in, sampling_duration) {
 }
 
 
-## 7.2 Testing the function 
 
-# XXX
-
-## 7.3 Looping through initial conditions to calculate average species abundance distribution at dynamic equilibrium
+## 7.2 Looping through initial conditions to calculate average species abundance distribution at dynamic equilibrium
 octave_results <- list()
 
 for (condition in names(initial_conditions)) {
