@@ -1,4 +1,4 @@
-# !/usr/bin/env Rscript
+#!/usr/bin/env Rscript
 # chloe.soudan26@imperial.ac.uk
 # Script: part2_timing.R
 # Descr: Estimating number of generations (LT) that can be run in one minute for Part 2
@@ -243,5 +243,5 @@ cat("Safety-adjusted computation budget:", round(usable_seconds, 1),
 cat("Recommended LT:", recommended_LT, "generations per condition\n")
 cat(
   "Set LT <-", recommended_LT,
-  "in part2_stretch.R, then time a complete run on your machine.\n"
+  "in part2.R, then time a complete run on your machine.\n"
 )
