@@ -276,6 +276,9 @@ Each replicate includes all nine combinations of predation pressure and prey-swi
 
 See ```results/results_chloe_soudan.pdf```
 
+Additional information:
+Initial species richness of the local community was chosen at random, as I only wanted to look at results from after the burn-in period.
+
 ## Simulation workflow
 
 1. I ran `part3_simulate_results_test.R` from the project root to test the simulation functions without starting the HPC run.
