@@ -1,4 +1,4 @@
-# !/bin/usr/bin/env Rscript
+#!/usr/bin/env Rscript
 # chloe.soudan26@imperial.ac.uk
 # Script: part1_test_environmental_script.R
 # Descr: Testing script for environmental stochasticity functions (environemntal.R)
