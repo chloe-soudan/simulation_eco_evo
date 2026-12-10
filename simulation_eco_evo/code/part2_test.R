@@ -1,5 +1,8 @@
-#!/usr/bin/env Rscript
-# Function and integration tests for code/part2.R.
+# !/bin/usr/bin/env Rscript
+# chloe.soudan26@imperial.ac.uk
+# Script: part2_test.R
+# Descr: Testing script for Part 2
+# Course: Scientific computing and simulation for ecology and evolution
 
 #### 0. Workspace setup ####
 
@@ -132,32 +135,31 @@ check_test(
 #### 3. Testing community_to_octave() ######
 ############################################
 
-## 3.1 Known community with specific abundances
 cat("\n--- Testing community_to_octave() ---\n")
 
 known_community <- c(
   1L,
   2L, 2L,
-  3L, 3L, 3L,
+  3L, 3L,
   4L, 4L, 4L, 4L,
   5L, 5L, 5L, 5L, 5L
 )
 
 known_octaves <- community_to_octave(known_community)
 
-# Checking that the octave counts match the expected values
+# Checking that octave counts match the expected values
 check_test(
   identical(known_octaves, c(1, 2, 2)),
   "Species are assigned to the expected abundance octaves"
 )
 
-# Checking that the total number of species is accounted for in the octave counts
+# Checking that every species is included in an octave
 check_test(
   sum(known_octaves) == length(unique(known_community)),
   "Octave counts account for every species"
 )
 
-# Checking that a single species with abundance eight is assigned to the correct octave
+# Checking that a single species with abundance eight is assigned to octave four
 check_test(
   identical(community_to_octave(rep(7L, 8L)), c(0, 0, 0, 1)),
   "A single species with abundance eight is assigned to octave four"
@@ -183,20 +185,14 @@ average_sad <- average_octaves(
   sampling_duration = 2L
 )
 
-# Checking that the octave indices are as expected
+# Checking that octave indices and abundance ranges are correct
 check_test(
-  identical(average_sad$Octave, 1:2),
-  "Average SAD output contains the expected octave indices"
+  identical(average_sad$Octave, 1:2) &&
+    identical(average_sad$Abundance_Range, c("1", "2-3")),
+  "Average SAD output labels octave abundance ranges correctly"
 )
 
-# Checking that the abundance range labels are correct
-check_test(
-  identical(average_sad$Abundance_Range, c("1", "2-3")),
-  "Average SAD output labels abundance ranges correctly"
-)
-
-# Checking that the mean abundances are calculated correctly using only the post-burn-in sampling window
-# note: should only use communities 3 and 4 for the mean calculation 
+# Checking mean species counts across communities 3 and 4 only
 check_test(
   isTRUE(all.equal(average_sad$Mean_Abundance, c(1.5, 1))),
   "Average SAD means use only the post-burn-in sampling window"
@@ -254,9 +250,17 @@ check_test(
   "Richness plotting data cover generations zero through T"
 )
 
+### 5.5 Checking that Panel B displays octave abundance ranges
+panelb_x_expression <- rlang::expr_text(rlang::quo_get_expr(panelb$mapping$x))
+check_test(
+  grepl("Abundance_Range", panelb_x_expression, fixed = TRUE) &&
+    all(c("1", "2-3", "4-7") %in% octave_distr_df$Abundance_Range),
+  "Panel B labels each octave with its abundance range"
+)
 
 
-## 5.5 Checking that the results have the expected lengths and values
+
+## 5.6 Checking that the results have the expected lengths and values
 
 for (condition in conditions) {
   communities <- community_results[[condition]]
@@ -272,13 +276,13 @@ for (condition in conditions) {
     paste(condition, "results include every generation")
   )
 
-## 5.6 Checking that the community sizes remain constant
+## 5.7 Checking that the community sizes remain constant
   check_test(
     all(vapply(communities, length, integer(1)) == J),
     paste(condition, "community size remains constant")
   )
 
-## 5.7 Checking that the recorded richness matches the saved communities
+## 5.8 Checking that the recorded richness matches the saved communities
   check_test(
     identical(
       as.integer(richness),
@@ -287,19 +291,19 @@ for (condition in conditions) {
     paste(condition, "recorded richness matches saved communities")
   )
 
-## 5.8 Checking that the ancestry counts are non-increasing and start at J
+## 5.9 Checking that the ancestry counts are non-increasing and start at J
   check_test(
     ancestry[1] == J && all(diff(ancestry) <= 0),
     paste(condition, "ancestral lineage count starts at J and never increases")
   )
 
-## 5.9 Checking that the MRCA is a single integer less than LT
+## 5.10 Checking that the MRCA is a single integer less than LT
   check_test(
     is.integer(mrca) && length(mrca) == 1L && mrca < LT,
     paste(condition, "has a valid coalescent MRCA before LT")
   )
 
-## 5.10 Checking that the octave summary has finite means and non-negative SDs
+## 5.11 Checking the octave summary has finite means and non-negative SDs
   check_test(
     nrow(octave_summary) > 0L &&
       all(is.finite(octave_summary$Mean_Abundance)) &&
