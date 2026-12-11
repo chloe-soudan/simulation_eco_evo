@@ -14,7 +14,7 @@ The repository has the following structure:
 
 ```text
 .                           <-- PROJECT ROOT (Git repository)
-├── readme.md               <-- STRUCTURAL NOTE ONLT, NOT THE PROJECT README
+├── readme.md               <-- STRUCTURAL NOTE ONLY, NOT THE PROJECT README
 └── simulation_eco_evo/     <-- PROJECT FOLDER
     ├── .gitignore
     ├── readme.md           <-- MAIN PROJECT README
@@ -34,7 +34,7 @@ source("code/part3.R")
 ``` 
 becomes:
 ```R
-source("simulation_eco_evo/part3.R")
+source("simulation_eco_evo/code/part3.R")
 ```
 
 **Note on repository structure**: When creating the repository I accidentally introduced an additional nested folder to it (simulation_eco_evo). Although I could have moved all its contents to the repository root, doing so could would probably have disrupted Git tracking and the existing commit history. As this history was crucial for the development diaries, I decided to keep the existing structure.
