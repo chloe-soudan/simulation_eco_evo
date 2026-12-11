@@ -1,6 +1,9 @@
  
 # Scientific computing & simulation for ecology & evolution 
 
+RUN PROJECT FROM simulation_eco_evo/simulation_eco_evo insetad of PROJECT ROOT
+*Could have moved files to project root but then commit history would not be accurate anyore (would have considered it as deleting and creating files
+
 December 2026  
 Chloe Soudan, chloe.soudan26@imperial.ac.uk
 
