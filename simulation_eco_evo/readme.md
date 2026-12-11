@@ -14,7 +14,7 @@ To run scripts, there are two options:
 
 (1) **Stay in this folder** and run scripts as described in the README (using source in an R environment) 
 
-(2) **Run the scripts from the project root**  but add ```simulation_eco_evo/``` to the file paths given in the README. For example:
+(2) **Run the scripts from the project root**  but add ```simulation_eco_evo/``` to the file paths given in the README running commands. For example:
 ```R
 source("code/part3.R")
 ``` 
