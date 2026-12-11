@@ -10,7 +10,21 @@ Final results: ```results/results_chloe_soudan.pdf```
 
 All files (README, scripts, data, results,...) are located within this folder of the repository.  Here I will call this folder the **project folder**.
 
-To run scripts, there are two options:
+The repository has the following structure:
+
+```text
+.                           <-- PROJECT ROOT (Git repository)
+├── readme.md               <-- STRUCTURAL NOTE ONLT, NOT THE PROJECT README
+└── simulation_eco_evo/     <-- PROJECT FOLDER
+    ├── .gitignore
+    ├── readme.md           <-- MAIN PROJECT README
+    ├── code/
+    ├── data/
+    ├── results/
+    └── sandbox/
+```
+
+To **run the scripts**, there are two options:
 
 (1) **Stay in this folder** and run scripts as described in the README (using source in an R environment) 
 
