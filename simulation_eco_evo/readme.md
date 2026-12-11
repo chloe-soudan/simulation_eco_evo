@@ -86,7 +86,7 @@ Note: Model parameters are defined within the R scripts. No external input data 
 
 ## Reasoning for calculating extinction probabilities
 
-I treated the 20 HPC jobs as computational batches, not as 20 independent replicates. For each initial population size and stochasticity model, I combined the outcomes from all 800 simulations (20 jobs × 40 simulations). Each simulation records whether extinction occurred; the mean of these binary outcomes gives the extinction probability, and the standard error across the 800 outcomes represents uncertainty in that estimate.
+I treated the 20 HPC job files as computational batches, not as the replicates for the extinction estimate. Each job ran 40 simulations for every initial population size and stochasticity model, giving 800 simulation runs per combination (20 jobs × 40 runs). In `part1_plot.R`, I combined the individual runs across all job files. For each run, I recorded whether the population reached zero at any time during the simulation. I then grouped these binary outcomes by initial population size and model type; the proportion of runs that went extinct is the estimated extinction probability. I calculated its standard error using the binomial formula, `sqrt(p * (1 - p) / n)`, where `p` is the estimated extinction probability and `n` is the number of runs (800). This treats the simulation runs—not the HPC job files—as the replicates for estimating extinction probability and its uncertainty.
 
 ## Stretch goal
 
@@ -1588,5 +1588,4 @@ With the help of AI, I created a testing script for the functions defined in ```
 
 ### AI Use
 Here, I asked AI to help incorporate environmental stochasticity in the Panel B scripts in a similar way as for the Panel A scripts. I also asked it to adapt my functions, according to my needs. Lastly, I asked it to help me create a test script for the ```environmental.R``` functions.
-
 
