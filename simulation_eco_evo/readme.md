@@ -166,7 +166,7 @@ Note: a PDF version is also available in the results folder of the repository.
 
 ## Overview
 
-Part 2 uses a neutral community model to examine how species richness and the species abundance distribution change through time. It compares two initial conditions with the same community size and speciation probability: a community where every individual starts as a different species, and one where all individuals start as the same species.
+Part 2 uses a neutral community model to examine how species richness and the species abundance distribution change through time. It compares two initial conditions with the same community size and speciation probability: a community where every individual starts as a different species (```max_rich_comm```), and one where all individuals start as the same species (```min_rich_comm```).
 
 The final figure has two panels:
 - **Panel A:** Species richness over the first 200 generations for both initial conditions.
@@ -212,12 +212,12 @@ The final figure is saved as:
 
 `results/part2_plot.png`
 
-`results/part2_plot.pdf`
-
 The figure contains:
 
 - **Panel A:** Species richness over the first 200 generations, comparing the maximum- and minimum-richness initial conditions.
 - **Panel B:** Average species abundance distributions after burn-in, grouped into abundance octaves and shown with standard-deviation error bars.
+
+Note: a PDF version is also available in the results folder of the repository.
 
 
 # Part 3 – Effects of predation on community diversity
@@ -364,13 +364,13 @@ The expected count was 1,000. I then ran `part3_plot.R` after confirming the fil
 
 ## AI use
 
-For **Part 1**, I used AI to help me turn `stochastic_simulation` into a loop. I also asked for help understanding how to calculate extinction probabilities and represent uncertainty from the HPC results. Later, I asked AI to help incorporate environmental stochasticity into the Panel B scripts in a similar way to the Panel A scripts, adapt my functions according to my needs, and create a test script for the functions in `environmental.R`.
+For **Part 1**, I used AI to help me turn `stochastic_simulation` into a loop. I also asked for help understanding how to calculate extinction probabilities and represent uncertainty from the HPC results. Later, I asked AI to help incorporate environmental stochasticity into the Panel B scripts in a similar way to the Panel A scripts, adapt my functions according to my needs, create a test script for the functions in `environmental.R`, and incorporate these functions in my scripts.
 
-For **Part 2**, I put my rationale for calculating burn-in based on ancestral lineages into a chat and asked AI to help me develop code for it and explain the code to me. I also used AI to help integrate burn-in into my existing functions, format my plots and optimise them. I asked for help creating a test script for the functions and simulation, then worked through the tests and plottin.
+For **Part 2**, I put my rationale for calculating burn-in based on ancestral lineages into a chat and asked AI to help me develop code for it and explain the code to me. I then tested it and tailored it to my needs. I also used AI to help integrate burn-in into my existing functions, format my plots and optimise them. I asked for help creating a test script for the functions and simulation, then worked through the tests and plotting.
 
 For **Part 3**, after I picked some papers to read, I asked AI to help me identify more key papers related to my topic. I asked for help understanding an appropriate time-step conversion between the continuous Lotka–Volterra model and the discrete time-step neutral model. I explained my aims and workflow and asked AI to help implement the different elements in my existing code while maintaining its structure. This included adapting the burn-in approach for immigration and helping calculate and plot diversity measures for the prey-switching and predation treatments. I also asked for help creating a test script for the Part 3 functions that could test them without starting the full HPC simulation.
 
-Across the three parts, I also used AI to help write and revise my README sections based on my scripts and development diaries. I gave feedback on wording and structure to keep the documentation close to my reasoning. When asking AI to write the README sections, I only allowed it to use the contents of my development diaries. All along the project, I wrote my development diaries drafts myself and asked AI to help restructure them.
+**Overall** I also used AI to help write and revise my README sections based on my scripts and development diaries. I gave feedback on wording and structure to keep the documentation close to my reasoning. When asking AI to write the README sections, I only allowed it to use the contents of my development diaries. All along the project, I wrote my development diaries drafts myself and asked AI to help restructure and improve them. 
 
 
 ## Diary entry 1: 18/11/2026 - 16:30
