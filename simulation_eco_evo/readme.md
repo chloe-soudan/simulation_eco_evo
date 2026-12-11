@@ -86,7 +86,7 @@ Note: Model parameters are defined within the R scripts. No external input data 
 
 ## Reasoning for calculating extinction probabilities
 
-I treated the 20 HPC job files as computational batches, not as the replicates for the extinction estimate. Each job ran 40 simulations for every initial population size and stochasticity model, giving 800 simulation runs per combination (20 jobs × 40 runs). In `part1_plot.R`, I combined the individual runs across all job files. For each run, I recorded whether the population reached zero at any time during the simulation. I then grouped these binary outcomes by initial population size and model type; the proportion of runs that went extinct is the estimated extinction probability. I calculated its standard error using the binomial formula, `sqrt(p * (1 - p) / n)`, where `p` is the estimated extinction probability and `n` is the number of runs (800). This treats the simulation runs—not the HPC job files—as the replicates for estimating extinction probability and its uncertainty.
+Each job ran 40 simulations for every initial population size and stochasticity model, giving 800 simulation runs per combination (20 jobs × 40 runs). In `part1_plot.R`, I combined the individual runs across all job files. For each run, I recorded whether the population reached zero at any time during the simulation. I then grouped these binary outcomes by initial population size and model type; the proportion of runs that went extinct is the estimated extinction probability. I calculated its standard error using the binomial formula, `sqrt(p * (1 - p) / n)`, where `p` is the estimated extinction probability and `n` is the number of runs (800). This treats the simulation runs—not the HPC job files—as the replicates for estimating extinction probability and its uncertainty.
 
 ## Stretch goal
 
@@ -102,7 +102,7 @@ I represented environmental conditions with a multiplier drawn from a lognormal 
 4. I submitted `part1_run_hpc.sh` on the HPC cluster to run the stochastic simulations for Panel B.
 5. I retrieved the HPC `.o` output files into `results/` and the 20 `.RDA` simulation result files from the HPC cluster using SFTP and SSH.
 6. I extracted the `.RDA` simulation results into `data/part1b_simulation_results/`.
-7. I ran `part1_plot.R` from the project folder to calculate extinction probabilities and generate the final two-panel figure.
+7. I ran `part1_plot.R` from the project folder to calculate extinction probabilities and generate the final figure.
 
 
 ## HPC simulation process
