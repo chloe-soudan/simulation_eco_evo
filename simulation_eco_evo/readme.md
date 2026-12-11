@@ -11,6 +11,8 @@ Note: all scripts to be run from project root (simulation_eco_evo)
 
 PROJECT ROOT: simulation_eco_evo/simulation_eco_evo
 
+
+
 # Part 1 – Population dynamics and extinction probability
 
 ## Project overview
