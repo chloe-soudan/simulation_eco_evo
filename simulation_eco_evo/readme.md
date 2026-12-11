@@ -7,7 +7,9 @@ Chloe Soudan, chloe.soudan26@imperial.ac.uk
 Final results: ```results/results_chloe_soudan.pdf```
 Note: all scripts to be run from project root (simulation_eco_evo)
 
-!! Ignore the first README
+!! All files to be run from the project root (except otherwise specified).
+
+PROJECT ROOT: simulation_eco_evo/simulation_eco_evo
 
 # Part 1 – Population dynamics and extinction probability
 
