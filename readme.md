@@ -11,8 +11,7 @@ cd simulation_eco_evo
 
 Then run scripts as described in the README (using source in an R environment)
 
-(2) **Run the scripts from the project root**:    
-Follow the instructions in the README, but add ```simulation_eco_evo/``` to the file paths. For example:
+(2) **Run the scripts from the project root** but add ```simulation_eco_evo/``` to the file paths give in the README running commands. For example:
 ```R
 source("code/part3.R")
 ``` 
