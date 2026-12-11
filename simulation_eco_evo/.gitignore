@@ -6,3 +6,6 @@
 
 # Visual Studio Code settings
 .vscode/
+
+# Sandbox contents (except for the ones put there on purpose)
+sandbox/*
