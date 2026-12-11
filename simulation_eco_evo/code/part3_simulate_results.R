@@ -14,6 +14,7 @@ rm(list = ls())
 #### 1. HPC ARGUMENTS ######################################
 ############################################################
 
+# Set HPC job ID 
 job_id <- as.integer(Sys.getenv("PBS_ARRAY_INDEX"))
 
 if (is.na(job_id)) {
@@ -47,7 +48,7 @@ cat("Starting HPC job:", job_id, "\n")
 cat("Replicates:", first_replicate, "-", last_replicate, "\n")
 
 
-# Create output directory
+# Creating an output directory for simulation results in HPC cluster
 results_dir <- file.path(
     Sys.getenv("HOME"),
     "simulation_results"
@@ -627,9 +628,7 @@ for (replicate_id in first_replicate:last_replicate) {
                             sum(unique_ancestral_id <= J)
 
 
-                        ################################################
-                        #### Identify local burn-in ####################
-                        ################################################
+                        # Identify local burn-in 
 
                         if (
                             initial_lineages[i + 1] <= 1 &&
@@ -646,9 +645,9 @@ for (replicate_id in first_replicate:last_replicate) {
                         }
 
 
-                        ################################################
-                        #### Calculate Hill numbers after burn-in ######
-                        ################################################
+                        
+                        # Calculate Hill numbers after burn-in
+                        
 
                         if (
                             !is.na(burnin_generation) &&
@@ -672,9 +671,7 @@ for (replicate_id in first_replicate:last_replicate) {
                     }} # End generation loop
 
 
-                    ################################################
-                    #### Store simulation results #################
-                    ################################################
+                    ### Store simulation results
 
                     # Create unique simulation name
                     result_name <- paste(
