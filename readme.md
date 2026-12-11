@@ -1,5 +1,5 @@
 
-All files (README, scripts, data, results,...) are located within the ```simulation_evo_evo``` folder inside repository. 
+All files (README, scripts, data, results,...) are located within the ```simulation_evo_evo``` folder inside the repository. 
 
 To run scripts, there are two options:
 
