@@ -1,19 +1,29 @@
  
 # Scientific computing & simulation for ecology & evolution 
 
-RUN PROJECT FROM simulation_eco_evo/simulation_eco_evo instead of PROJECT ROOT
-*Could have moved files to project root but then commit history would not be accurate anyore (would have considered it as deleting and creating files
-
 December 2026  
 Chloe Soudan, chloe.soudan26@imperial.ac.uk
 
 Final results: ```results/results_chloe_soudan.pdf```
-Note: all scripts to be run from project root (simulation_eco_evo)
 
-!! All files to be run from the project root (except otherwise specified).
+# Important note
 
-PROJECT ROOT: simulation_eco_evo/simulation_eco_evo
+All files (README, scripts, data, results,...) are located within this folder of the repository.  Here I will call this folder the **project folder**.
 
+To run scripts, there are two options:
+
+(1) **Stay in this folder** and run scripts as described in the README (using source in an R environment) 
+
+(2) **Run the scripts from the project root**  but add ```simulation_eco_evo/``` to the file paths given in the README. For example:
+```R
+source("code/part3.R")
+``` 
+becomes:
+```R
+source("simulation_eco_evo/part3.R")
+```
+
+**Note on repository structure**: When creating the repository I accidentally introduced an additional nested folder to it (simulation_eco_evo). Although I could have moved all its contents to the repository root, doing so could would probably have disrupted Git tracking and the existing commit history. As this history was crucial for the development diaries, I decided to keep the existing structure.
 
 
 # Part 1 – Population dynamics and extinction probability
@@ -49,8 +59,6 @@ The project requires:
 | `results/` | Final figures and HPC `.o` output files |
 
 ## Scripts
-
-All R scripts should be run from the project root directory.
 
 | Script | Description | Input files | Output files | How to run |
 |---|---|---|---|---|
@@ -94,7 +102,7 @@ I represented environmental conditions with a multiplier drawn from a lognormal 
 4. I submitted `part1_run_hpc.sh` on the HPC cluster to run the stochastic simulations for Panel B.
 5. I retrieved the HPC `.o` output files into `results/` and the 20 `.RDA` simulation result files from the HPC cluster using SFTP and SSH.
 6. I extracted the `.RDA` simulation results into `data/part1b_simulation_results/`.
-7. I ran `part1_plot.R` from the project root to calculate extinction probabilities and generate the final two-panel figure.
+7. I ran `part1_plot.R` from the project folder to calculate extinction probabilities and generate the final two-panel figure.
 
 
 ## HPC simulation process
@@ -168,9 +176,9 @@ The final figure has two panels:
 
 | Script | Description | Inputs | Outputs | How to run |
 |---|---|---|---|---|
-| `part2.R` | Runs the neutral community simulations, estimates coalescent burn-in, calculates richness and average abundance octaves, and creates the two-panel figure. | Model parameters and initial communities defined in the script | `results/part2_plot.png` and `results/part2_plot.pdf` | From the project root: `source("code/part2.R")` |
-| `part2_timing.R` | Estimates an `LT` (number of generations to simulate) that fits within a one-minute runtime (conservative approach). | Benchmark settings and model functions in the script | Timing summaries and a recommended `LT` printed in the R console | From the project root: `source("code/part2_timing.R")` |
-| `part2_test.R` | Tests the simulation, coalescent burn-in, octave conversion, averaging, and parameter edge cases. It sources `part2.R`, so it also runs the main script and creates its figure outputs. | Functions and defaults from `part2.R`, with test-specific parameter values | Test results printed in the R console; the Part 2 figure files are also generated | From the project root: `source("code/part2_test.R")` |
+| `part2.R` | Runs the neutral community simulations, estimates coalescent burn-in, calculates richness and average abundance octaves, and creates the two-panel figure. | Model parameters and initial communities defined in the script | `results/part2_plot.png` and `results/part2_plot.pdf` | From the project folder: `source("code/part2.R")` |
+| `part2_timing.R` | Estimates an `LT` (number of generations to simulate) that fits within a one-minute runtime (conservative approach). | Benchmark settings and model functions in the script | Timing summaries and a recommended `LT` printed in the R console | From the project folder: `source("code/part2_timing.R")` |
+| `part2_test.R` | Tests the simulation, coalescent burn-in, octave conversion, averaging, and parameter edge cases. It sources `part2.R`, so it also runs the main script and creates its figure outputs. | Functions and defaults from `part2.R`, with test-specific parameter values | Test results printed in the R console; the Part 2 figure files are also generated | From the project folder: `source("code/part2_test.R")` |
 
 ## Model settings
 
@@ -195,7 +203,7 @@ I initially planned to determine burn-in from the forward simulation by recordin
 ## Simulation workflow
 
 1. Run `part2_timing.R` to estimate the number of generations (`LT`) that fit within the one-minute time limit.
-2. Set `LT` in `part2.R` and run the script from the project root.
+2. Set `LT` in `part2.R` and run the script from the project folder.
 3. Run `part2_test.R` to test the functions, simulation loop and extreme parameter values.
 
 ## Results
@@ -234,7 +242,7 @@ Increasing predation pressure and prey-switching strength will lead to increased
 
 ## Project structure
 
-Run local commands from the project root unless a step says otherwise.
+Run local commands from the project folder unless a step says otherwise.
 
 | Directory | Contents |
 |---|---|
@@ -250,8 +258,8 @@ Run local commands from the project root unless a step says otherwise.
 | `part3_simulate_results_test.R` | Tests the Hill-number, metacommunity-generation, coalescent burn-in and local-generation functions. It evaluates only the function definitions from the simulation script, so it does not start the full HPC simulation. | Function definitions in `part3_simulate_results.R` | Test results printed in the R console | `source("code/part3_simulate_results_test.R")` |
 | `part3_simulate_results.R` | Simulates the metacommunity and the nine local predation-by-switching treatment combinations for the replicate IDs assigned to the current PBS job. | Model parameters are defined in the script | One `simulation_results_hpc_iter<replicate>.RData` file per replicate in `~/simulation_results/` | Submitted by `part3_run_hpc.sh` |
 | `part3_run_hpc.sh` | Submits the simulation as a PBS array of 100 jobs and loads R 4.4.1. Each job runs 10 replicates. | `part3_simulate_results.R` | HPC job logs and replicate result files | In HPC cluster from home directory: `qsub part3_run_hpc.sh` |
-| `part3_plot.R` | Loads replicate results, calculates temporal and across-replicate summaries, creates formatted tables and plots Hill diversity across treatments. | 1,000 result files in `data/simulation_results_hpc/` | `results/part3_plot.pdf`; summary tables are printed in the R console | From the project root: `source("code/part3_plot.R")` |
-| `part3_flowchart.R` | Creates a base-R flowchart showing the model inputs, community dynamics, HPC simulations and diversity analysis. | Model workflow drawn in the script | `results/part3_flowchart.png` | From the project root: `source("code/part3_flowchart.R")` |
+| `part3_plot.R` | Loads replicate results, calculates temporal and across-replicate summaries, creates formatted tables and plots Hill diversity across treatments. | 1,000 result files in `data/simulation_results_hpc/` | `results/part3_plot.pdf`; summary tables are printed in the R console | From the project folder: `source("code/part3_plot.R")` |
+| `part3_flowchart.R` | Creates a base-R flowchart showing the model inputs, community dynamics, HPC simulations and diversity analysis. | Model workflow drawn in the script | `results/part3_flowchart.png` | From the project folder: `source("code/part3_flowchart.R")` |
 
 Note: I didn't end up using the summary tables in my results file. They however are very useful to interpret results. 
 
@@ -291,12 +299,12 @@ Initial species richness of the local community was chosen at random, as I only 
 
 ## Simulation workflow
 
-1. I ran `part3_simulate_results_test.R` from the project root to test the simulation functions without starting the HPC run.
+1. I ran `part3_simulate_results_test.R` from the project folder to test the simulation functions without starting the HPC run.
 2. From the `code/` directory, I submitted the PBS array with `qsub part3_run_hpc.sh`.
 3. The 100 jobs each ran 10 replicates. Every replicate simulated a neutral metacommunity and then the nine local treatment combinations.
 4. I retrieved the resulting `.RData` files from `~/simulation_results/` on the HPC cluster.
 5. I placed the 1,000 files in `data/simulation_results_hpc/`.
-6. I ran `code/part3_plot.R` from the project root to summarise the replicates and create the plot.
+6. I ran `code/part3_plot.R` from the project folder to summarise the replicates and create the plot.
 
 ## HPC simulation process
 
@@ -331,7 +339,7 @@ tar -cvf ~/simulation_results_hpc.tar -C "$HOME" simulation_results
 
 ### 5. Downloading and extracting the compressed results
 
-I downloaded `simulation_results_hpc.tar` using SFTP into the local project's `data/` directory. From the project root, I extracted the replicate files into the directory expected by `part3_plot.R`:
+I downloaded `simulation_results_hpc.tar` using SFTP into the local project's `data/` directory. From the project folder, I extracted the replicate files into the directory expected by `part3_plot.R`:
 
 ```bash
 mkdir -p data/simulation_results_hpc
@@ -609,7 +617,7 @@ Script used to run part1_panelb.R in the cluster.
 - Set the stochastic modelling to 3 simulations per job and 1 cluster job at first to test scripts on small task
 - Connect to sftp to upload my local files to the remote computer
 - Connect to ssh and run the ```run_stoch_sim_hpc.sh``` script
-- Move the results from remote computer home directory to my local computer results folder (folder within the project root)
+- Move the results from remote computer home directory to my local computer results folder (folder within the project folder)
 - Inspect the results
 - Repeat but for 40 simulations per job and 20 cluster jobs 
 
@@ -708,7 +716,7 @@ The main objectives are to:
   - Panel A:  time series of species richness comparing the two initial conditions 
   - Panel B: species abundance distribution at dynamic equilibrium from both initial conditions as 'octaves' in a bar plot (average community structure rather than a single reading which is subject to fluctuation)
 
-Final script must run by sourcing the R script from the project root, run without errors, take no longer than one minute to run, and produce a figure in PDF format in the results folder
+Final script must run by sourcing the R script from the project folder, run without errors, take no longer than one minute to run, and produce a figure in PDF format in the results folder
 
 ### Default parameters
 | Parameter | Value |
@@ -1047,7 +1055,7 @@ At the beginning of the script (### 0. Workspace setup), I will
 - Define all parameters and communities required to run the simulation
 - The results directory (where the figure will be stored) is created automatically if it doesn't already exist
 - The final figure saves automatically to results folder in PDF format
-- The script can be run from project root using  ```source("code/part2.R")```
+- The script can be run from project folder using  ```source("code/part2.R")```
 
 ### Next steps
 Run the function, write the results for this section, and start part 3
@@ -1084,7 +1092,7 @@ As both communities are modelled under the neutral model, with identical paramet
 *Panel B*
 As Panel B only considers generations following the burn-in period, both communities should have reached dynamic equilibrium in the results included in this plot. Additionally, as the SAD was averaged over a large number of generations, stochastic fluctuations around the equilibrium are smoothed out.  Thus, I  expect both communities to, on average, have very similar results (see above). I also expect the SAD to follow the general neutral theory pattern, with many rare species and relatively few common species. Thus, I expect the highest number of species to occur in the first few abundance octaves (represent the rare species), with progressively fewer species as octaves get higher (represent the common species).
 
-*Ran part2 script from project root using ```source("code/part2.R")*
+*Ran part2 script from project folder using ```source("code/part2.R")*
 
 **Obtained results**
 Results matched expectations
